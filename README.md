@@ -41,7 +41,7 @@ Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MG
 
 ## Quick guide
 
-According to the author, the strategies were tested in the **Asia, London and New York** sessions, with Lucid mode set to **Phase 1 (Evaluation)**.
+According to the author, the strategies were tested in the **Asia, London and New York** sessions.
 
 **Charts the author uses**
 
