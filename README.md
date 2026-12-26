@@ -75,6 +75,15 @@ According to the author, the strategies were tested in the **Asia, London and Ne
 **Choosing the session**
 The "Premium" trades use the **Asia** session by default. To change this, set "Session für Zonen-Bestätigung und Voll" to London, New York or "Alle drei Sessions" (all three).
 
+## How the author trades with it
+
+The author does **not** use the buy/sell signals (no "Voll", no "Zone-Reversal"). He mainly watches **price levels**:
+
+- **Daily VWAP**, very often.
+- **Support and resistance zones**, very often. In his personal experience they work well (not a measured hit rate).
+- **Previous day, week and month high and low** (drawn by both scripts).
+- **Session highs and lows** and the **current day and month high and low**. These are **not** drawn by these two scripts, so add them separately if you want them.
+
 ## What you can do with it
 
 **Overview at a glance**
