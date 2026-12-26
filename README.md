@@ -84,6 +84,16 @@ The author does **not** use the buy/sell signals (no "Voll", no "Zone-Reversal")
 - **Previous day, week and month high and low** (drawn by both scripts).
 - **Session highs and lows** and the **current day and month high and low**. These are **not** drawn by these two scripts, so add them separately if you want them.
 
+## Clean chart: switch things on and off
+
+You can switch these on and off **separately** in the strategy settings:
+
+- Previous day high/low ("Tageslevel anzeigen"), previous week ("Wochenlevel anzeigen") and previous month ("Monatslevel anzeigen").
+- Higher-timeframe zones ("HTF-Zonen auf diesem Chart anzeigen") and 4-hour zones ("4-Stunden Support/Resistance anzeigen").
+- Each moving average line (9, 15, 21, 50, 100, 200).
+- Each row of the info panel.
+- The buy/sell signals.
+
 ## What you can do with it
 
 **Overview at a glance**
