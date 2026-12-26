@@ -18,6 +18,12 @@ These screenshots are from the author's **own chart app**, not from TradingView.
 
 ![Micro Gold MGC, 15 minutes and 1 minute, downward move](images/chart-5.png)
 
+![Micro Gold MGC, 15 minutes and 1 minute, rejection at resistance](images/chart-6.png)
+
+![Gold spot, 15 minutes and 1 minute, move from support to resistance](images/chart-7.png)
+
+![Gold spot, 15 minutes and 1 minute, move down to support](images/chart-8.png)
+
 ## What you need
 
 - A **TradingView account** (browser or app). Nothing else to install.
