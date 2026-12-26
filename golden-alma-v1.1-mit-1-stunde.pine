@@ -1,0 +1,2781 @@
+//@version=6
+
+strategy("Golden ALMA Strategie V1.1", overlay=true, initial_capital=25000, default_qty_type=strategy.fixed, default_qty_value=50, margin_long=5, margin_short=5, commission_type=strategy.commission.cash_per_contract, commission_value=0.25, slippage=3, max_labels_count=500, max_boxes_count=500, max_lines_count=500, max_bars_back=1000, calc_on_order_fills=false, pyramiding=1)
+
+
+scriptVersion = "V1.1"
+
+groupVis      = "Dashboard & Optik"
+dashPosInput  = input.string("Oben Rechts", "Dashboard Position", options=["Oben Links","Oben Rechts","Mitte Links","Mitte Rechts","Unten Links","Unten Rechts"], group=groupVis)
+dashTextSize  = input.string("groß", "Dashboard Größe", options=["winzig","klein","normal","groß","riesig"], group=groupVis)
+ribbonOpacity = input.int(50, "ALMA Band Deckkraft (0-100)", minval=0, maxval=100, group=groupVis)
+showZone100200    = input.bool(true, "100/200-Zone einfärben", group=groupVis, inline="z12", tooltip="Färbt die Fläche zwischen EMA 100 und EMA 200: grün bei grünem VWAP (Long-Bias), rot bei rotem VWAP (Short-Bias). Playbook-Regel: Kurs in dieser Zone + danach Scalp-Signal = guter Einstieg.")
+zone100200Opacity = input.int(20, "Deckkraft 100/200-Zone (0-100)", minval=0, maxval=100, group=groupVis, inline="z12")
+maxSignalLabels   = input.int(20, "Max. Signale im Chart", minval=1, maxval=400, group=groupVis, tooltip="Nur die letzten X KAUF/VERKAUF-Labels (Scalp, A+++) bleiben sichtbar, ältere werden entfernt. Zonen-Reversal-Labels (eigene Grenze 50) und die 21/100-Dreiecke sind davon nicht betroffen.")
+greyCounterTrend  = input.bool(true, "Signale gegen Top-Down-Trend ausgrauen", group=groupVis, tooltip="Sagt das Dashboard-Fazit 'Short suchen' (Schwelle siehe Einstellung „Fazit: Richtung ab … von 9“, Standard 5 von 9 rot), erscheinen KAUF-Signale grau; bei 'Long suchen' die VERKAUF-Signale. Die Farbe richtet sich nach dem Fazit zum Zeitpunkt des Signals. Signale, Alarme und Trades bleiben unverändert.")
+greyVsVwap = input.bool(false, "Signale gegen VWAP-Richtung ausgrauen", group=groupVis, tooltip="V9.1: Ein VERKAUF-Signal bei grünem VWAP (Kurs über VWAP) bzw. ein KAUF-Signal bei rotem VWAP (Kurs unter VWAP) wird grau gezeichnet. Gilt für alle Signal-Labels (Scalp, Zonen-Bestätigung, Voll usw.). Nur die Farbe ändert sich: Signale, Alarme und Trades bleiben unverändert.")
+greyScalpEma = input.bool(true, "Scalp-Signale gegen VWAP + 100/200 ausgrauen", group=groupVis, tooltip="V10.9: VERKAUF (Scalp) wird grau, wenn der VWAP grün ist UND die 200er EMA über der 100er EMA liegt. Spiegelbildlich wird KAUF (Scalp) grau, wenn der VWAP rot ist UND die 200er EMA unter der 100er EMA liegt. Nur die Farbe ändert sich: Signale, Alarme und Trades bleiben unverändert.")
+hideScalpDup = input.bool(true, "Scalp-Label ausblenden, wenn Voll oder Zonen-Bestätigung auf derselben Kerze steht", group=groupVis, tooltip="V10.9: Voll braucht immer ein Scalp-Signal auf derselben Kerze. Mit diesem Schalter bleibt nur das Voll-/Zonen-Bestätigung-Label stehen (keine doppelten Signale). Alarme und Trades ändern sich nicht.")
+htfLblGap = input.float(5.0, "HTF-Beschriftung: Mindestabstand (% der 200-Kerzen-Spanne)", minval=0, maxval=50, step=0.5, group=groupVis, tooltip="V10.9: Liegen zwei HTF-Zonen (oder eine lokale Zone und eine HTF-Zone) so nah beieinander, dass sich ihre Schrift überdecken würde, bekommt nur die stärkere Zone die Beschriftung. 0 = aus.")
+bluePullOn = input.bool(true, "Scalp-Signal blau färben nach VWAP-Berührung oder Durchbruch von 100/200", group=groupVis, tooltip="V11.1: Berührt oder durchbricht der Kurs den VWAP (oder schließt unter der 100er UND 200er EMA) und ist der VWAP beim nächsten KAUF (Scalp) grün, wird dieses eine Scalp-Signal blau. Spiegelbildlich: Kurs berührt/durchbricht den VWAP nach oben (oder schließt über 100 und 200) und der VWAP ist beim nächsten VERKAUF (Scalp) rot: blau. Voll und Zonen-Bestätigung bleiben unverändert. Nur Farbe, Signale/Alarme/Trades unverändert.")
+bluePullMin = input.int(120, "Blau: gültig für … Minuten nach dem Durchbruch", minval=1, maxval=1440, group=groupVis)
+bluePullCol = input.color(#1E88E5, "Blau: Farbe", group=groupVis)
+newsOn = input.bool(true, "Dashboard: Nachrichten-Zeile", group=groupVis, tooltip="V11.8: Zeigt im Dashboard die nächste Nachricht mit Uhrzeit und Countdown (nur Anzeige, der Handel ändert sich nicht). Die Uhrzeiten trägst du selbst ein (Berliner Zeit, Format HH:MM). Leer lassen = keine Nachricht.")
+newsTime1 = input.string("", "Nachricht 1: Uhrzeit (Berliner Zeit, HH:MM)", group=groupVis)
+newsText1 = input.string("CPI", "Nachricht 1: Name", group=groupVis)
+newsTime2 = input.string("", "Nachricht 2: Uhrzeit (Berliner Zeit, HH:MM)", group=groupVis)
+newsText2 = input.string("", "Nachricht 2: Name", group=groupVis)
+grpRows = "Dashboard-Zeilen (groß nach klein)"
+showRow0 = input.bool(true, "Zeile anzeigen: Version", group=grpRows, tooltip="V11.9: Nur Anzeige. Ausgeblendete Trend-Zeilen zählen im Fazit und in den Signalen trotzdem weiter. Leere Plätze rücken nach oben. V12.5: Die Schalter stehen hier in der Reihenfolge des Dashboards, vom größten zum kleinsten Zeitrahmen.")
+showRow1 = input.bool(true, "Zeile anzeigen: Session", group=grpRows)
+showRow7 = input.bool(true, "Zeile anzeigen: Trend Woche", group=grpRows)
+showRow6 = input.bool(true, "Zeile anzeigen: Trend Tag", group=grpRows)
+showRow5 = input.bool(true, "Zeile anzeigen: Trend 4 Std", group=grpRows)
+showRow4 = input.bool(true, "Zeile anzeigen: Trend 1 Std", group=grpRows)
+showRow3 = input.bool(true, "Zeile anzeigen: Trend 30 Min", group=grpRows)
+showRow14 = input.bool(true, "Zeile anzeigen: Trend 15 Min", group=grpRows)
+showRow15 = input.bool(true, "Zeile anzeigen: Trend 5 Min", group=grpRows)
+showRow16 = input.bool(true, "Zeile anzeigen: Trend 3 Min", group=grpRows)
+showRow17 = input.bool(true, "Zeile anzeigen: Trend 1 Min", group=grpRows)
+showRow8 = input.bool(true, "Zeile anzeigen: Fazit", group=grpRows)
+showRow9 = input.bool(true, "Zeile anzeigen: 100/200", group=grpRows)
+showRow10 = input.bool(true, "Zeile anzeigen: HTF-Zone", group=grpRows)
+showRow11 = input.bool(true, "Zeile anzeigen: Ausgänge", group=grpRows)
+showRow12 = input.bool(false, "Zeile anzeigen: Filter", group=grpRows)
+showRow13 = input.bool(true, "Zeile anzeigen: Nachricht", group=grpRows)
+fazitMin = input.int(5, "Fazit: Richtung ab … von 9 gleichfarbig", minval=5, maxval=9, group=grpRows, tooltip="V12.5: Das Fazit zählt 9 Trend-Zeilen (Woche, Tag, 4 Std, 1 Std, 30, 15, 5, 3, 1 Min). Ab dieser Zahl grün gibt es „Long suchen“, ab dieser Zahl rot „Short suchen“. Bei 9 Einheiten gibt es kein Unentschieden: mit 5 steht immer eine Richtung da. Wer mehr Sicherheit will, stellt 6 oder 7 ein, dann steht dazwischen „abwarten“. 7 bis 9 gleichfarbig wird zusätzlich als „stark“ gezeigt.")
+
+
+// ============================================================================
+// --- EMA STYLING (Farbe, Sichtbarkeit, Dicke, Stil je Linie) ---
+// ============================================================================
+groupEma = "ALMA Darstellung"
+
+show9    = input.bool(true, "ALMA 9 anzeigen", group=groupEma, inline="e9")
+col9     = input.color(color.green, "Farbe", group=groupEma, inline="e9")
+w9       = input.int(1, "Dicke", minval=1, maxval=4, group=groupEma, inline="e9")
+sty9     = input.string("Durchgezogen", "Stil", options=["Durchgezogen","Gestrichelt","Gepunktet"], group=groupEma, inline="e9")
+
+show15   = input.bool(true, "ALMA 15 anzeigen", group=groupEma, inline="e15")
+col15    = input.color(#000000, "Farbe", group=groupEma, inline="e15")
+w15      = input.int(1, "Dicke", minval=1, maxval=4, group=groupEma, inline="e15")
+sty15    = input.string("Gestrichelt", "Stil", options=["Durchgezogen","Gestrichelt","Gepunktet"], group=groupEma, inline="e15")
+
+show21   = input.bool(true, "ALMA 21 anzeigen", group=groupEma, inline="e21")
+col21    = input.color(color.red, "Farbe", group=groupEma, inline="e21")
+w21      = input.int(1, "Dicke", minval=1, maxval=4, group=groupEma, inline="e21")
+sty21    = input.string("Durchgezogen", "Stil", options=["Durchgezogen","Gestrichelt","Gepunktet"], group=groupEma, inline="e21")
+
+show50   = input.bool(true, "ALMA 50 anzeigen", group=groupEma, inline="e50")
+col50    = input.color(#F23645, "Farbe", group=groupEma, inline="e50")
+w50      = input.int(2, "Dicke", minval=1, maxval=4, group=groupEma, inline="e50")
+sty50    = input.string("Gestrichelt", "Stil", options=["Durchgezogen","Gestrichelt","Gepunktet"], group=groupEma, inline="e50")
+
+show100  = input.bool(true, "ALMA 100 anzeigen", group=groupEma, inline="e100")
+col100   = input.color(color.blue, "Farbe", group=groupEma, inline="e100")
+w100     = input.int(4, "Dicke", minval=1, maxval=4, group=groupEma, inline="e100")
+sty100   = input.string("Durchgezogen", "Stil", options=["Durchgezogen","Gestrichelt","Gepunktet"], group=groupEma, inline="e100")
+
+show200  = input.bool(true, "ALMA 200 anzeigen", group=groupEma, inline="e200")
+col200   = input.color(#87CEFA, "Farbe", group=groupEma, inline="e200")
+w200     = input.int(4, "Dicke", minval=1, maxval=4, group=groupEma, inline="e200")
+sty200   = input.string("Durchgezogen", "Stil", options=["Durchgezogen","Gestrichelt","Gepunktet"], group=groupEma, inline="e200")
+
+// ============================================================================
+// --- VWAP & FARBEN ---
+// ============================================================================
+groupColors = "VWAP & Signalfarben"
+vwapAboveColor  = input.color(color.green, "VWAP - Kurs über VWAP (Long-Bias)", group=groupColors)
+vwapBelowColor  = input.color(color.red, "VWAP - Kurs unter VWAP (Short-Bias)", group=groupColors)
+vwapWidth       = input.int(4, "VWAP Dicke", minval=1, maxval=4, group=groupColors)
+vwapStyle       = input.string("Durchgezogen", "VWAP Stil", options=["Durchgezogen","Gepunktet"], group=groupColors)
+ribbonBullColor = input.color(color.green, "ALMA Band - Bullisch", group=groupColors)
+ribbonBearColor = input.color(color.red, "ALMA Band - Bärisch", group=groupColors)
+buySignalColor  = input.color(color.green, "Kaufsignal Farbe", group=groupColors)
+sellSignalColor = input.color(color.red, "Verkaufssignal Farbe", group=groupColors)
+
+// ============================================================================
+// --- SESSION FILTER ---
+// ============================================================================
+groupSession = "Sessions (London / New York / Asia)"
+useSessionFilter = input.bool(true, "Session-Filter aktivieren", group=groupSession)
+londonStartHour  = input.int(8, "London Start (Stunde, Berlin-Zeit)", minval=0, maxval=23, group=groupSession, inline="lon")
+londonEndHour    = input.int(14, "London Ende (Stunde, Berlin-Zeit)", minval=0, maxval=23, group=groupSession, inline="lon")
+nyStartHour      = input.int(14, "New York Start (Stunde, Berlin-Zeit)", minval=0, maxval=23, group=groupSession, inline="ny")
+nyEndHour        = input.int(22, "New York Ende (Stunde, Berlin-Zeit)", minval=0, maxval=23, group=groupSession, inline="ny")
+
+berlinHour = hour(time, "Europe/Berlin")
+inLondon = berlinHour >= londonStartHour and berlinHour < londonEndHour
+inNY     = berlinHour >= nyStartHour and berlinHour < nyEndHour
+// V6.5: inSession (inkl. Asia) wird weiter unten nach den Asia-Einstellungen berechnet.
+
+// ============================================================================
+// --- SIGNAL-EINSTELLUNGEN: HAUPTSYSTEM (Setup A/B/C/A+++) ---
+// ============================================================================
+// V6.0: Setup A/B/C (EMA 200/100/50) als eigene Signale entfernt. Die EMA-Beruehrungen
+// (rawA/rawB/rawC) bleiben erhalten, weil Zonen-Reversal sie als Ausloeser nutzt.
+groupMain = "Hauptsystem: Setup A+++ (VWAP)"
+useVwapFilterMain = input.bool(true, "VWAP-Richtungsfilter (Haupt) aktivieren", group=groupMain)
+useEmaCrossOverride = input.bool(true, "EMA 100/200 Crossover Override aktiv", group=groupMain)
+
+showSetupAAA = input.bool(false, "Setup A+++ (VWAP) anzeigen", group=groupMain, inline="sAAA")
+tradeSetupAAA = false
+cdSetupAAA   = input.int(5, "Cooldown A+++ (Min)", minval=0, group=groupMain, inline="sAAA")
+sizeSetupAAA = input.string("riesig", "Label-Größe A+++", options=["winzig","klein","normal","groß","riesig"], group=groupMain)
+
+// ============================================================================
+// --- SIGNAL-EINSTELLUNGEN: SCALPING (9/21 Crossover) ---
+// ============================================================================
+groupScalp = "Scalping-System: 9/21 Crossover"
+showScalp        = input.bool(true, "Scalping-Signal anzeigen", group=groupScalp, inline="sc")
+tradeScalp = false
+cdScalp          = input.int(12, "Cooldown Scalping (Min)", minval=0, group=groupScalp, inline="sc")
+sizeScalp        = input.string("normal", "Label-Größe Scalping", options=["winzig","klein","normal","groß","riesig"], group=groupScalp)
+useVwapFilterScalp = input.bool(true, "VWAP-Richtungsfilter (Scalping) aktivieren", group=groupScalp)
+
+// ============================================================================
+// --- SIGNAL-EINSTELLUNGEN: 21/100 DREIECK ---
+// ============================================================================
+groupTri = "Extra-Signal: 21/100 Kreuzung"
+showTri  = input.bool(false, "21/100 Dreieck anzeigen", group=groupTri, inline="tri")
+tradeTri = false
+cdTri    = input.int(5, "Cooldown Dreieck (Min)", minval=0, group=groupTri, inline="tri")
+sizeTri  = input.string("normal", "Größe Dreieck", options=["winzig","klein","normal","groß","riesig"], group=groupTri)
+
+// ============================================================================
+// --- ZUSATZ-SIGNAL: ZONEN-REVERSAL (erzwingt das naechste Gegensignal nach
+//     einer Support-/Resistance-Zonen-Beruehrung, auch wenn es normalerweise
+//     durch den VWAP-Richtungsfilter oder die einzelnen Setup-Anzeige-Optionen
+//     ausgeblendet waere) ---
+// ============================================================================
+groupZone = "Zusatz-Signal: Zonen-Reversal"
+useZoneReversal      = input.bool(true, "Zonen-Reversal aktivieren", group=groupZone, tooltip="Wenn der Kurs von oben die grosse HTF Support-Zone beruehrt/durchbricht, wird das naechste KAUF-Signal erzwungen angezeigt - auch wenn es sonst versteckt waere (z.B. durch den VWAP-Filter). Bei der HTF Resistance-Zone von unten gilt das Gleiche fuer VERKAUF. Bezieht sich auf die grosse, sichtbare 'HTF Support/Resistance'-Box, nicht auf die kleinen lokalen Zonen dieses Timeframes.")
+zoneReversalTrigger  = input.string("Docht oder Kerze", "Zonen-Kontakt-Typ", options=["Nur Docht (Beruehrung)", "Nur Kerzenkoerper (Durchbruch)", "Docht oder Kerze"], group=groupZone)
+zoneReversalMaxBars  = input.int(30, "Max. Wartezeit auf Gegensignal (Bars)", minval=1, group=groupZone, tooltip="Wenn nach der Zonen-Beruehrung innerhalb dieser Anzahl Bars kein Gegensignal (roher Setup-Trigger) kommt, verfaellt die Erzwingung wieder und muss durch eine neue Beruehrung erneut ausgeloest werden.")
+zoneReversalMaxSignals = input.int(3, "Max. Signale pro Zone", minval=1, group=groupZone, tooltip="Jede einzelne HTF Support-/Resistance-Zone hat ihren eigenen Zaehler. Nach so vielen erzwungenen Signalen aus DERSELBEN HTF-Zone bleibt es fuer genau diese Zone dauerhaft aus, egal wie oft sie danach noch beruehrt wird. Eine andere HTF-Zone hat ihren eigenen, unabhaengigen Zaehler. Standard 2, kann z.B. auf 3 gestellt werden.")
+cdZoneReversal       = input.int(30, "Cooldown Zonen-Reversal (Min)", minval=0, group=groupZone)
+hideDeadZoneSignals  = input.bool(true, "Signale gebrochener Zonen ausblenden", group=groupZone, tooltip="Sobald die HTF-Zone, aus der ein Zonen-Reversal-Signal entstanden ist, nicht mehr existiert (durchbrochen oder abgelaufen), werden alle KAUF/VERKAUF (Zone-Reversal)-Labels dieser Zone vom Chart geloescht. Ausschalten, um fuer Rueckblicke alle alten Signale zu sehen.")
+tradeZoneReversal = false
+zoneTradeVwapOnly = false
+sizeZoneReversal     = input.string("groß", "Label-Größe Zonen-Reversal", options=["winzig","klein","normal","groß","riesig"], group=groupZone)
+
+// ============================================================================
+// --- TRADE MANAGEMENT ---
+// ============================================================================
+groupTrade  = "Trade Management"
+maxPositions = 2
+flatOnly = true
+useAdxFilter = false
+adxMin = 20
+
+slTpMode = "ATR-basiert"
+slAtrMult = 2.0
+tp1AtrMult = 1.5
+tp2AtrMult = 3.0
+tp3AtrMult = 6.0
+completeTpAtrMult = 8.0
+
+slTicks = 400
+
+exitMode = "Gestaffelt"
+
+useTp1 = true
+tp1Ticks = 400
+useTp2 = true
+tp2Ticks = 800
+useTp3 = true
+tp3Ticks = 1600
+
+manualSplit = false
+tp1Pct = 33
+tp2Pct = 33
+tp3Pct = 34
+
+completeTpTicks = 2000
+
+useTrailingStop = false
+trailActivationMode = "Fester Tick-Wert"
+trailActivationTicks = 800
+trailStepTicks = 200
+
+// V8.5: Signale nur auf kleinen Zeitrahmen. Auf Charts mit groesserem Zeitrahmen gibt es keine Signale, Alarme und Trades
+// (Zonen, Wolken, EMAs und Dashboard bleiben sichtbar). Standard 1 = nur der 1-Minuten-Chart.
+groupSig = "Signale nur auf kleinen Zeitrahmen (V8.5)"
+sigMaxTfMin = input.int(15, "Signale nur auf Charts bis (Minuten)", minval=1, maxval=1440, group=groupSig, tooltip="Auf Charts mit einem größeren Zeitrahmen (z.B. 15 Min) werden keine Signale, Alarme und Trades erzeugt. Standard seit V11.7: 15 = Signale auf 1, 3, 5 und 15 Minuten (vorher 1). Achtung: Auf größeren Zeitrahmen als 1 Minute sind die Backtests der Strategie nicht geprüft; Alarme laufen weiter nur auf dem Chart, auf dem sie angelegt sind.")
+
+// V8.5: PREMIUM-MODUS. Standard AUS = Verhalten wie V8.4. Wenn AN, werden NUR Zonen-Bestaetigung und
+// Voll (mit Zonen-Kontext) gehandelt, mit festem Stop und Trailing ohne feste Ziele.
+groupPrem = "Premium-Modus (V8.5)"
+usePremium = true
+premTradeZC = input.bool(true, "Premium: Zonen-Bestätigung handeln", group=groupPrem)
+premTradeVoll = input.bool(true, "Premium: Voll handeln (nur mit Zonen-Kontext)", group=groupPrem, tooltip="Ein Voll-Signal wird nur gehandelt, wenn in dieser Richtung eine Zonen-Berührung läuft (Zonen-Bestätigung scharf geschaltet) oder innerhalb des Zeitfensters eine Zonen-Bestätigung kam. Ein „freies“ Voll ohne Zone wird nicht gehandelt.")
+sessPremVoll = input.string("Asia", "Session für Zonen-Bestätigung und Voll", options=["London", "Asia", "New York", "London + Asia", "London + New York", "Alle drei Sessions", "Rund um die Uhr"], group=groupPrem, tooltip="Die Session für die Zonen-Bestätigung bleibt die Einstellung „Session Zonen-Bestätigung“ weiter unten.")
+premSlTicks = input.int(300, "Premium: Stop-Loss (Ticks)", minval=1, group=groupPrem, tooltip="Fester Stop ab Einstieg, z.B. 400 Ticks bei Gold-CFD (= 4,00 $).")
+premTrailAct = 400
+premTrailDist = 400
+premMaxTrades = input.int(0, "Premium: Max. Trades pro Tag (0 = unbegrenzt)", minval=0, group=groupPrem, tooltip="Zählt Premium-Einstiege je Kalendertag (Berliner Zeit). Standard 0 = unbegrenzt: Im Test hat ein Limit von 3 die frühen Asia-Trades die guten London-Signale (z.B. KAUF Voll 05:41 und 13:28 am 01.10.) blockieren lassen.")
+premSide = input.string("Beide", "Premium: Handeln", options=["Beide", "Nur Verkauf", "Nur Kauf"], group=groupPrem, tooltip="V11.3: Welche Richtung die Strategie eröffnet. Beide = wie bisher. Nur Verkauf / Nur Kauf: die andere Richtung wird nicht gehandelt (Labels und Alarme bleiben).")
+dayTarget = input.float(300, "Premium: Tagesziel in $ (0 = aus)", minval=0, step=50, group=groupPrem, tooltip="V11.3: Ist der Gewinn des Tages (abgeschlossen plus offen, Berliner Zeit) so hoch, werden bis zum nächsten Tag keine neuen Trades mehr eröffnet. Offene Positionen laufen mit ihren Ausstiegen weiter. 0 = aus.")
+premTrailMode = "Fest"
+premStructBars = 5
+premStructBuf = 100
+premCloudConfirm = 1
+premCloudOnlyProfit = true
+premCloudKeepTrail = false
+
+// V8.8: 4-TEILE-AUSSTIEG. Standard AUS = Verhalten wie V8.7. Wenn AN (gilt fuer alle gehandelten Setups, auch im Premium-Modus):
+// 4 gleiche Teile; Teil 1-3 schliessen bei TP1/TP2/TP3 (Ticks), Teil 4 (Runner) hat kein festes Ziel.
+// Nach TP1 rutscht der Stop auf Break-Even (+Aufschlag) und bleibt dort; ab TP3 sichert er in Stufen nach.
+groupExit4 = "4-Teile-Ausstieg (V8.8)"
+exitFull = input.bool(false, "Ausstieg: Voll bis Gegensignal (statt 4 Teile)", group=groupExit4, tooltip="V11.5: Der Trade geht mit der vollen Positionsgröße rein, ohne TP1/TP2/TP3, Break-Even oder Trailing. Er endet erst, wenn ein Gegen-Label kommt (jedes KAUF-Label beendet einen Short, jedes VERKAUF-Label einen Long, auch Scalp). Notbremse: fester Stop (Premium: Stop-Loss in Ticks). Aus = 4-Teile-Ausstieg wie bisher.")
+exitCounter = input.string("Jedes Label", "Ausstieg Voll: Gegensignal ist …", options=["Jedes Label", "Nur Voll", "Voll + Zonen-Bestätigung"], group=groupExit4, tooltip="V11.6: Welches Gegen-Signal den Trade im Modus Voll bis Gegensignal beendet. Jedes Label = auch Scalp usw. Nur Voll = nur KAUF (Voll) beendet einen Short, nur VERKAUF (Voll) einen Long. Voll + Zonen-Bestätigung = beide.")
+exit4Mode = not exitFull
+e4Tp1 = input.int(400, "4-Teile: TP1 (Ticks)", minval=1, group=groupExit4)
+e4Tp2 = input.int(800, "4-Teile: TP2 (Ticks)", minval=1, group=groupExit4)
+e4Tp3 = input.int(1200, "4-Teile: TP3 (Ticks)", minval=1, group=groupExit4)
+e4Pct = input.float(25, "4-Teile: Anteil je Teil 1-3 (%)", minval=1, maxval=33, group=groupExit4, tooltip="Anteil der ursprünglichen Position, der bei TP1, TP2 und TP3 jeweils geschlossen wird. 25 = vier gleiche Teile; der Rest (Runner) bleibt offen.")
+e4BeOffset = input.int(100, "4-Teile: Break-Even-Aufschlag (Ticks)", minval=0, group=groupExit4, tooltip="Stop liegt nach TP1 auf Einstiegspreis plus diesem Aufschlag (deckt z.B. die Kosten).")
+e4Step = input.int(400, "4-Teile: Stufen-Trailing Schritt (Ticks)", minval=0, group=groupExit4, tooltip="Ab TP3: Immer wenn der Kurs eine weitere Stufe erreicht, wird der Stop eine Stufe dahinter gesetzt (z.B. bei +1.600 Stop auf +1.200). 0 = aus (Stop bleibt auf Break-Even).")
+e4BeEarly = input.int(150, "4-Teile: Break-Even schon ab +X Ticks (0 = aus)", minval=0, group=groupExit4, tooltip="V8.9: Zieht den Stop schon VOR TP1 auf Break-Even, sobald der Trade so viele Ticks im Plus war (muss kleiner als TP1 sein, z.B. 250). Ein Trade, der danach zurückläuft, endet mit ca. ±0 (nur die Kosten) statt mit dem vollen Stop-Verlust. 0 = aus: der Stop wird erst bei TP1 nachgezogen (wie V8.8).")
+e4BeEarlyOff = input.int(0, "4-Teile: Aufschlag für frühen Break-Even (Ticks)", minval=0, group=groupExit4, tooltip="Stop liegt beim frühen Break-Even auf Einstiegspreis plus diesem Aufschlag. 0 = genau auf dem Einstieg (Verlust = nur Kosten).")
+
+// V9.0: FILTER FUER SCHWACHE TAGE. Beide Filter sind Standard AUS (= Verhalten wie V8.9) und sperren nur NEUE Einstiege.
+groupDayFilter = "Filter für schwache Tage (V9.0)"
+lbOn = input.bool(true, "Verlust-Bremse aktivieren", group=groupDayFilter, tooltip="AN: Nach mehreren Verlust-Trades in Folge wird pausiert (siehe unten). Ein Trade zählt als Verlust, wenn er mit mehr als „Verlust zählt ab“ Ticks Minus pro Einheit endet; ein Gewinn-Trade oder Break-Even setzt die Reihe zurück.")
+lbStops = input.int(2, "Verlust-Bremse: nach … Verlusten in Folge", minval=1, group=groupDayFilter)
+lbMinLoss = input.int(150, "Verlust-Bremse: Verlust zählt ab (Ticks pro Einheit)", minval=1, group=groupDayFilter, tooltip="Ein Trade mit weniger Minus (z.B. Break-Even mit nur den Kosten) zählt nicht als Verlust.")
+lbPauseMin = input.int(0, "Verlust-Bremse: Pause (Minuten, 0 = Rest des Tages)", minval=0, group=groupDayFilter, tooltip="0 = bis Mitternacht (Berliner Zeit). Sonst so viele Minuten ab dem letzten Verlust.")
+swOn = input.bool(false, "Seitwärts-Filter aktivieren", group=groupDayFilter, tooltip="AN: Keine neuen Einstiege, wenn die Kursspanne (Hoch minus Tief) der letzten Stunden unter dem Mindestwert liegt, also zu wenig Bewegung ist.")
+swHours = input.float(3.0, "Seitwärts-Filter: Rückblick (Stunden)", minval=0.25, step=0.25, group=groupDayFilter)
+swMinRange = input.float(25.0, "Seitwärts-Filter: Mindest-Spanne ($)", minval=1.0, step=1.0, group=groupDayFilter, tooltip="Ist die Spanne im Rückblick kleiner, wird nicht gehandelt. Gold-Beispiel: 30.09. hatte von 00 bis 13 Uhr nur 37 $.")
+
+// ============================================================================
+// --- BOT-ALARME (JSON fuer Webhooks) ---
+// ============================================================================
+groupBot    = "Automatisierung: Bot-Alarme"
+useBotAlerts = input.bool(false, "JSON-Alarm bei jedem Trade senden", group=groupBot, tooltip="Sendet bei jeder Entry-Order ein alert() mit JSON (Aktion, Symbol, Signal, Preis, SL, TP1-3). Wirkt erst, wenn du in TradingView einen Alarm mit der Bedingung 'Beliebiger alert()-Funktionsaufruf' anlegst (optional mit Webhook-URL).")
+botSymbol    = input.string("", "Symbol fuer den Bot (leer = Chart-Symbol)", group=groupBot, tooltip="Falls dein Broker das Symbol anders nennt (z.B. 'XAUUSD.r' oder 'GOLD'), hier eintragen.")
+
+// ============================================================================
+// --- HANDY-ALARME (lesbarer Text, unabhaengig vom Traden) ---
+// Hinweis: JSON- und Handy-Alarme laufen beide ueber denselben TradingView-
+// Alarm ("Nur alert()-Funktionsaufrufe"). Ein Bot muss deshalb Nachrichten
+// ignorieren, die nicht mit "{" beginnen.
+// ============================================================================
+groupPush  = "Automatisierung: Handy-Alarme"
+pushZone   = input.bool(false,  "Zonen-Reversal", group=groupPush, tooltip="Push-Nachricht bei jedem KAUF/VERKAUF (Zone-Reversal) - auch wenn 'Zonen-Reversal traden' aus ist.")
+pushAAA    = input.bool(false, "Setup A+++ (VWAP)", group=groupPush)
+pushScalp  = input.bool(false, "Scalping (9/21)", group=groupPush, tooltip="Kommt in Seitwaertsphasen sehr haeufig.")
+pushTri    = input.bool(false, "21/100 Dreieck", group=groupPush)
+
+// ============================================================================
+// --- HILFSFUNKTIONEN ---
+// ============================================================================
+f_getDashPos(string _pos) =>
+    switch _pos
+        "Oben Links"   => position.top_left
+        "Oben Rechts"  => position.top_right
+        "Mitte Links"  => position.middle_left
+        "Mitte Rechts" => position.middle_right
+        "Unten Links"  => position.bottom_left
+        "Unten Rechts" => position.bottom_right
+        => position.top_right
+
+f_getTextSize(string _size) =>
+    switch _size
+        "winzig" => size.tiny
+        "klein"  => size.small
+        "normal" => size.normal
+        "groß"   => size.large
+        "riesig" => size.huge
+        => size.normal
+
+// ============================================================================
+// --- V12.2: LUCID FLEX 25K (Eingaben) ---
+// Regelwaechter fuer ein LucidFlex-25K-Konto (Phase 1 Evaluation, Phase 2 Funded). Aus = Verhalten wie V12.0.
+// MGC (Micro Gold): 1 Kontrakt = 10 oz, Tick 0,1. Alle Tick-Eingaben der Strategie bleiben in Gold-CFD-Ticks (0,01 $),
+// im Lucid-Modus rechnet das Skript sie selbst auf den Kurs um (Stop 300 = 3,00 $ Kursabstand).
+// Im Reiter Eigenschaften fuer MGC bitte Slippage 1-2 Ticks einstellen (der Standard 3 Ticks ist bei MGC viel haerter als beim CFD).
+// ============================================================================
+groupLuc = "Lucid Flex 25K (V12.2)"
+lucMode = input.string("Phase 1 (Evaluation)", "Lucid-Modus", options=["Aus", "Phase 1 (Evaluation)", "Phase 2 (Funded)"], group=groupLuc, tooltip="Aus = wie V12.0. Phase 1: Ziel 1.250 $ mit Konsistenz (bester Tag max. 40 % des Gewinns), danach hoert der Bot auf. Phase 2: Funded-Konto, keine Konsistenz, Bot handelt weiter und zeigt die Auszahlungsfortschritte.")
+lucMaxMgc = input.int(5, "Lucid: Maximale Größe in MGC", minval=1, maxval=10, group=groupLuc, tooltip="Obergrenze der Kontrakte. Die tatsaechliche Groesse sinkt automatisch, wenn der Abstand zur Verlustgrenze kleiner wird.")
+lucDayStop = input.float(300.0, "Lucid: Tagesverlust-Stopp in $ (0 = aus)", minval=0.0, step=25.0, group=groupLuc, tooltip="Ist der Tagesverlust (abgeschlossen plus offen, Berliner Zeit) so hoch, werden bis zum naechsten Tag keine neuen Trades eroeffnet. Lucids eigener Tagesverlust (DLL) liegt bei 600 $.")
+lucSafety = input.float(250.0, "Lucid: Sicherheitsabstand zur Verlustgrenze in $", minval=0.0, step=25.0, group=groupLuc, tooltip="Der Bot oeffnet nur so viele Kontrakte, dass nach einem vollen Stop noch mindestens dieser Abstand zur Verlustgrenze bleibt. Ist weniger als ein Kontrakt moeglich, wird nicht gehandelt.")
+lucP1Cap = input.float(400.0, "Lucid Phase 1: Tagesgewinn-Grenze in $ (0 = aus)", minval=0.0, step=25.0, group=groupLuc, tooltip="Nur Phase 1: Erreicht der Tag diesen Gewinn, gibt es bis zum naechsten Tag keine neuen Trades. Haelt den besten Tag unter 40 % des Gewinns (Konsistenz). Gilt zusaetzlich zum Premium-Tagesziel.")
+lucCostMgc = input.float(3.0, "Lucid: Kosten je MGC und Trade in $ (Risikoberechnung)", minval=0.0, step=0.5, group=groupLuc, tooltip="Kommission plus Slippage, wird auf das Stop-Risiko aufgeschlagen.")
+bool lucOn = lucMode != "Aus"
+bool lucP1 = lucMode == "Phase 1 (Evaluation)"
+tick = lucOn ? 0.01 : syminfo.mintick
+
+// ============================================================================
+// --- INDIKATOREN ---
+// ============================================================================
+almaOffset = input.float(0.85, "ALMA Offset", minval=0, maxval=1, step=0.01, group=groupVis, tooltip="Golden ALMA V1.0: Offset der ALMA (Standard 0,85). Alle sechs Linien, die Wolke und die Trend-Basis nutzen diesen Wert.")
+almaSigma  = input.float(6, "ALMA Sigma", minval=0.1, step=0.5, group=groupVis, tooltip="Golden ALMA V1.0: Sigma der ALMA (Standard 6).")
+ema9   = ta.alma(close, 9, almaOffset, almaSigma)
+ema15  = ta.alma(close, 15, almaOffset, almaSigma)
+ema21  = ta.alma(close, 21, almaOffset, almaSigma)
+ema50  = ta.alma(close, 50, almaOffset, almaSigma)
+ema100 = ta.alma(close, 100, almaOffset, almaSigma)
+ema200 = ta.alma(close, 200, almaOffset, almaSigma)
+
+vwapV  = ta.vwap(hlc3)
+atr    = ta.atr(14)
+rsiVal = ta.rsi(close, 14)
+volAvg = ta.sma(volume, 20)
+
+[m, s, macdHist] = ta.macd(close, 12, 26, 9)
+[plusDI, minusDI, adx] = ta.dmi(14, 14)
+
+// ============================================================================
+// --- BULLEN/BÄREN SCORE & BIAS (übernommen aus V3.6) ---
+// ============================================================================
+float bScore = 0.0
+bScore += close > vwapV ? 1.0 : 0.0
+bScore += rsiVal > 50 ? 1.0 : 0.0
+bScore += m > s ? 1.0 : 0.0
+bScore += ema9 > ema21 ? 1.0 : 0.0
+bScore += (adx > 25 and close > ema9) ? 1.0 : 0.0
+bScore += (volume > volAvg and close > open) ? 1.0 : 0.0
+float bullPct = (bScore / 6.0) * 100.0
+
+float rScore = 0.0
+rScore += close < vwapV ? 1.0 : 0.0
+rScore += rsiVal < 50 ? 1.0 : 0.0
+rScore += m < s ? 1.0 : 0.0
+rScore += ema9 < ema21 ? 1.0 : 0.0
+rScore += (adx > 25 and close < ema9) ? 1.0 : 0.0
+rScore += (volume > volAvg and close < open) ? 1.0 : 0.0
+float bearPct = (rScore / 6.0) * 100.0
+
+string biasText = (bullPct - bearPct) >= 40.0 ? "STARK BULLISCH" : (bearPct - bullPct) >= 40.0 ? "STARK BÄRISCH" : (bullPct > bearPct ? "LEICHT BULLISCH" : "LEICHT BÄRISCH")
+bool biasIsBull = str.contains(biasText, "BULLISCH")
+color biasCol = biasIsBull ? buySignalColor : sellSignalColor
+
+vwapIsGreen = close > vwapV
+vwapColor   = vwapIsGreen ? vwapAboveColor : vwapBelowColor
+vwapDirLabel = vwapIsGreen ? "grün (Long-Bias)" : "rot (Short-Bias)"
+
+// ============================================================================
+// --- COOLDOWN-STATUS ---
+// V4.9: "var" statt "varip". varip wird bei Echtzeit-Updates nicht
+// zurueckgesetzt -> live haette sich das Script anders verhalten als im
+// Backtest. Mit var + Signalen nur bei Kerzenschluss gilt: live = Backtest.
+// ============================================================================
+var float lastTimeAAA = na
+var float lastTimeScalp = na   // (seit V6.5 ungenutzt, getrennt nach Richtung)
+var float lastTimeScalpL = na
+var float lastTimeScalpS = na
+var float lastTimeTri = na
+var float lastTimeZoneReversal   = na
+var bool  awaitingBuyReversal    = false
+var bool  awaitingSellReversal   = false
+var int   zoneReversalArmBarBuy  = na
+var int   zoneReversalArmBarSell = na
+var float armedBuyZoneMid        = na
+var float armedSellZoneMid       = na
+
+f_ready(float lastT, int minutes) => na(lastT) or (time - lastT) >= minutes * 60 * 1000
+
+// Signale und Trades nur auf geschlossenen Kerzen (kein Auftauchen und
+// Wieder-Verschwinden mitten in der Kerze).
+// V8.5: Signale nur bis zum eingestellten Zeitrahmen (alle Signale, Alarme und Trades haengen an barClosed)
+bool sigTfOk = timeframe.in_seconds() <= sigMaxTfMin * 60
+barClosed = barstate.isconfirmed and sigTfOk
+
+// ============================================================================
+// --- SETUP A/B/C: BERÜHRUNG ODER DURCHBRUCH+RETEST ---
+// ============================================================================
+touchOrCross(float emaVal) =>
+    (low <= emaVal and high >= emaVal)
+
+rawA = touchOrCross(ema200) and barClosed
+rawB = touchOrCross(ema100) and barClosed
+rawC = touchOrCross(ema50) and barClosed
+rawAAA = touchOrCross(vwapV) and barClosed
+
+// dirOkMain: übergeordnete Richtungsfreigabe für Setup A/B/C/A+++
+// - Normalfall: folgt dem VWAP-Filter (falls aktiv)
+// - Zusatzschalter "EMA 100/200 Crossover Override": öffnet die jeweils
+//   andere Richtung, wenn EMA100/EMA200 das erlauben, auch wenn der VWAP
+//   dagegen steht.
+dirOkMain(bool wantLong) =>
+    baseOk     = not useVwapFilterMain or (wantLong ? vwapIsGreen : not vwapIsGreen)
+    overrideOk = useEmaCrossOverride and (wantLong ? ema100 > ema200 : ema100 < ema200)
+    baseOk or overrideOk
+
+setupAAA_long  = rawAAA and dirOkMain(true)  and f_ready(lastTimeAAA, cdSetupAAA)
+setupAAA_short = rawAAA and dirOkMain(false) and f_ready(lastTimeAAA, cdSetupAAA)
+
+if setupAAA_long or setupAAA_short
+    lastTimeAAA := time
+
+// ============================================================================
+// --- SCALPING: 9/21 CROSSOVER ---
+// ============================================================================
+scalpCrossUp   = ta.crossover(ema9, ema21) and barClosed
+scalpCrossDown = ta.crossunder(ema9, ema21) and barClosed
+
+dirOkScalp(bool wantLong) =>
+    baseOk     = not useVwapFilterScalp or (wantLong ? vwapIsGreen : not vwapIsGreen)
+    overrideOk = useEmaCrossOverride and (wantLong ? ema100 > ema200 : ema100 < ema200)
+    baseOk or overrideOk
+
+// V6.5: Cooldown gilt nur noch fuer DIESELBE Richtung. Nach KAUF (Scalp) darf
+// ein VERKAUF (Scalp) sofort kommen (Trendwende), ein weiterer KAUF erst nach
+// Ablauf der Wartezeit - und umgekehrt.
+scalp_long  = scalpCrossUp   and dirOkScalp(true)  and f_ready(lastTimeScalpL, cdScalp)
+scalp_short = scalpCrossDown and dirOkScalp(false) and f_ready(lastTimeScalpS, cdScalp)
+
+if scalp_long
+    lastTimeScalpL := time
+if scalp_short
+    lastTimeScalpS := time
+
+// ============================================================================
+// --- 21/100 DREIECK ---
+// ============================================================================
+triUp   = ta.crossover(ema21, ema100) and barClosed
+triDown = ta.crossunder(ema21, ema100) and barClosed
+tri_long  = triUp   and f_ready(lastTimeTri, cdTri)
+tri_short = triDown and f_ready(lastTimeTri, cdTri)
+
+if tri_long or tri_short
+    lastTimeTri := time
+
+var string lastFiredName = ""
+var bool lastFiredLong = true
+var int lastFiredBarTime = na
+var int lastFiredCooldownMin = 0
+var bool hasFired = false
+
+if setupAAA_long or setupAAA_short
+    lastFiredName := "Setup A+++"
+    lastFiredLong := setupAAA_long
+    lastFiredBarTime := time
+    lastFiredCooldownMin := cdSetupAAA
+    hasFired := true
+if scalp_long or scalp_short
+    lastFiredName := "Scalping"
+    lastFiredLong := scalp_long
+    lastFiredBarTime := time
+    lastFiredCooldownMin := cdScalp
+    hasFired := true
+if tri_long or tri_short
+    lastFiredName := "21/100 Dreieck"
+    lastFiredLong := tri_long
+    lastFiredBarTime := time
+    lastFiredCooldownMin := cdTri
+    hasFired := true
+
+// ============================================================================
+// --- ZUSAMMENFASSUNG: LIVE-SETUP FÜR DASHBOARD ---
+// ============================================================================
+string liveSetupText = ""
+bool liveSetupLong = false
+bool hasLiveSetup = false
+if setupAAA_long or setupAAA_short
+    liveSetupText := "A+++ (VWAP)"
+    liveSetupLong := setupAAA_long
+    hasLiveSetup := true
+else if scalp_long or scalp_short
+    liveSetupText := "Scalping (9/21)"
+    liveSetupLong := scalp_long
+    hasLiveSetup := true
+else if tri_long or tri_short
+    liveSetupText := "21/100 Dreieck"
+    liveSetupLong := tri_long
+    hasLiveSetup := true
+
+// ============================================================================
+// --- TRADE-AUSLÖSUNG (nur wenn "traden" aktiv + Session ok + Positionslimit) ---
+// ============================================================================
+openPositionsApprox = strategy.opentrades
+
+canOpenMore = flatOnly ? strategy.position_size == 0 : openPositionsApprox < maxPositions
+
+// V6.5: longTradeSignal/shortTradeSignal stehen jetzt weiter unten (nach inSession).
+
+// ============================================================================
+// --- SL/TP-ABSTAENDE (Feste Ticks oder ATR) ---
+// Die ATR wird auf der Signalkerze eingefroren (signalAtr) und beim Fill als
+// entryAtr uebernommen, damit SL/TP waehrend des Trades nicht mitwandern.
+// ============================================================================
+var float signalAtr = na
+var float entryAtr  = na
+
+f_dist(float atrMult, int ticks, float refAtr) =>
+    slTpMode == "ATR-basiert" and not na(refAtr) ? atrMult * refAtr : ticks * tick
+
+// V8.5: Stop-Abstand. Premium = fester Tick-Stop, sonst wie bisher.
+f_slDist(float refAtr) =>
+    usePremium ? premSlTicks * tick : f_dist(slAtrMult, slTicks, refAtr)
+
+f_completeTpDist(float refAtr) =>
+    slTpMode == "ATR-basiert" ? (completeTpAtrMult > 0 ? completeTpAtrMult * refAtr : na) : (completeTpTicks > 0 ? completeTpTicks * tick : na)
+
+// ============================================================================
+// --- BOT-ALARM (JSON) ---
+// ============================================================================
+f_px(float p) => na(p) ? "null" : str.tostring(p, format.mintick)
+
+f_botAlert(bool isLong, string signalName) =>
+    if useBotAlerts
+        float dir = isLong ? 1.0 : -1.0
+        float px  = close
+        float sl  = px - dir * f_slDist(atr)
+        float tp1 = na
+        float tp2 = na
+        float tp3 = na
+        if usePremium
+            tp1 := na
+        else if exitMode == "Komplett"
+            float cd = f_completeTpDist(atr)
+            tp1 := na(cd) ? na : px + dir * cd
+        else
+            tp1 := useTp1 ? px + dir * f_dist(tp1AtrMult, tp1Ticks, atr) : na
+            tp2 := useTp2 ? px + dir * f_dist(tp2AtrMult, tp2Ticks, atr) : na
+            tp3 := useTp3 ? px + dir * f_dist(tp3AtrMult, tp3Ticks, atr) : na
+        string sym = botSymbol == "" ? syminfo.ticker : botSymbol
+        string msg = "{\"action\":\"" + (isLong ? "buy" : "sell") + "\",\"symbol\":\"" + sym + "\",\"signal\":\"" + signalName + "\",\"price\":" + f_px(px) + ",\"sl\":" + f_px(sl) + ",\"tp1\":" + f_px(tp1) + ",\"tp2\":" + f_px(tp2) + ",\"tp3\":" + f_px(tp3) + ",\"time\":\"" + str.format_time(time_close, "yyyy-MM-dd'T'HH:mm:ss'Z'", "UTC") + "\"}"
+        alert(msg, alert.freq_once_per_bar_close)
+
+f_mainSignalName(bool isLong) =>
+    isLong ? ((tradeSetupAAA and setupAAA_long) ? "Setup A+++" : (tradeScalp and scalp_long) ? "Scalping" : "21/100 Dreieck") : ((tradeSetupAAA and setupAAA_short) ? "Setup A+++" : (tradeScalp and scalp_short) ? "Scalping" : "21/100 Dreieck")
+
+// (V5.3: Die Entry-Orders werden ganz unten im Script ausgeloest, nachdem auch
+//  das Zonen-Reversal feststeht - nur so lassen sich Gegensignale auf derselben
+//  Kerze erkennen und herausfiltern.)
+
+// ============================================================================
+// --- TP-PROZENTE BERECHNEN (AUTOMATISCH ODER MANUELL) ---
+// ============================================================================
+activeTpCount = (useTp1 ? 1 : 0) + (useTp2 ? 1 : 0) + (useTp3 ? 1 : 0)
+
+autoTp1 = activeTpCount == 1 ? 100.0 : activeTpCount == 2 ? 50.0 : 33.0
+autoTp2 = activeTpCount == 2 ? 50.0 : 33.0
+autoTp3 = 34.0
+
+finalTp1Pct = manualSplit ? tp1Pct : autoTp1
+finalTp2Pct = manualSplit ? tp2Pct : autoTp2
+finalTp3Pct = manualSplit ? tp3Pct : autoTp3
+
+if barstate.isfirst and manualSplit
+    sumPct = (useTp1 ? tp1Pct : 0) + (useTp2 ? tp2Pct : 0) + (useTp3 ? tp3Pct : 0)
+    if math.abs(sumPct - 100) > 0.01
+        runtime.error("Manuelle TP-Prozente müssen zusammen 100% ergeben.")
+
+// ============================================================================
+// --- TRAILING-AKTIVIERUNGSSCHWELLE BESTIMMEN ---
+// ============================================================================
+f_trailActivationPrice(bool isLong, float entryPrice) =>
+    float result = na
+    if trailActivationMode == "Fester Tick-Wert"
+        result := isLong ? entryPrice + trailActivationTicks * tick : entryPrice - trailActivationTicks * tick
+    else if trailActivationMode == "Ab TP1"
+        result := isLong ? entryPrice + f_dist(tp1AtrMult, tp1Ticks, entryAtr) : entryPrice - f_dist(tp1AtrMult, tp1Ticks, entryAtr)
+    else if trailActivationMode == "Ab TP2"
+        result := isLong ? entryPrice + f_dist(tp2AtrMult, tp2Ticks, entryAtr) : entryPrice - f_dist(tp2AtrMult, tp2Ticks, entryAtr)
+    else
+        result := isLong ? entryPrice + f_dist(tp3AtrMult, tp3Ticks, entryAtr) : entryPrice - f_dist(tp3AtrMult, tp3Ticks, entryAtr)
+    result
+
+// ============================================================================
+// --- POSITIONS-TRACKING FÜR TRAILING ---
+// ============================================================================
+var float longHighSinceEntry = na
+var float shortLowSinceEntry = na
+var float longTrailStop = na
+var float shortTrailStop = na
+var int   positionSide = 0
+
+newLong  = strategy.position_size > 0 and positionSide != 1
+newShort = strategy.position_size < 0 and positionSide != -1
+
+if newLong or newShort
+    entryAtr := na(signalAtr) ? atr : signalAtr
+
+if newLong
+    positionSide := 1
+    longHighSinceEntry := strategy.position_avg_price
+    longTrailStop := na
+    shortLowSinceEntry := na
+    shortTrailStop := na
+
+if newShort
+    positionSide := -1
+    shortLowSinceEntry := strategy.position_avg_price
+    shortTrailStop := na
+    longHighSinceEntry := na
+    longTrailStop := na
+
+if strategy.position_size == 0
+    positionSide := 0
+    longHighSinceEntry := na
+    shortLowSinceEntry := na
+    longTrailStop := na
+    shortTrailStop := na
+
+if strategy.position_size > 0
+    longHighSinceEntry := math.max(nz(longHighSinceEntry, strategy.position_avg_price), high)
+if strategy.position_size < 0
+    shortLowSinceEntry := math.min(nz(shortLowSinceEntry, strategy.position_avg_price), low)
+
+// ============================================================================
+// --- EXIT-ORDERS (SL + TP1-3 bzw. Komplett-TP) ---
+// Eine Funktion fuer beide Richtungen. Wird zweimal genutzt:
+//  1) direkt auf der Signalkerze zusammen mit der Entry-Order, Referenz =
+//     Schlusskurs der Signalkerze -> die Position ist ab dem Fill geschuetzt;
+//  2) ab der naechsten Kerze bei offener Position, Referenz = echter
+//     Einstiegspreis (+ Trailing). Gleiche Exit-IDs -> die Orders werden
+//     einfach auf die genauen Preise nachgezogen.
+// ============================================================================
+var string e4StopLbl = "Stop"
+f_placeExits(bool isLong, float entryPrice, float refAtr, float activeSL) =>
+    float dir = isLong ? 1.0 : -1.0
+    string fromId = isLong ? "Long" : "Short"
+    string sfx = isLong ? " L" : " S"
+    if exit4Mode
+        strategy.exit("TP1" + sfx, fromId, qty_percent=e4Pct, limit=entryPrice + dir * e4Tp1 * tick, stop=activeSL, comment_profit="TP1", comment_loss=e4StopLbl)
+        strategy.exit("TP2" + sfx, fromId, qty_percent=e4Pct, limit=entryPrice + dir * e4Tp2 * tick, stop=activeSL, comment_profit="TP2", comment_loss=e4StopLbl)
+        strategy.exit("TP3" + sfx, fromId, qty_percent=e4Pct, limit=entryPrice + dir * e4Tp3 * tick, stop=activeSL, comment_profit="TP3", comment_loss=e4StopLbl)
+        strategy.exit("Runner" + sfx, fromId, qty_percent=100, stop=activeSL, comment_loss=e4StopLbl)
+    else if usePremium
+        strategy.exit("SL Only" + sfx, fromId, qty_percent=100, stop=activeSL)
+    else if exitMode == "Komplett"
+        float completeDist = f_completeTpDist(refAtr)
+        if not na(completeDist)
+            strategy.exit("TP Komplett" + sfx, fromId, qty_percent=100, limit=entryPrice + dir * completeDist, stop=activeSL)
+        else
+            strategy.exit("SL Only" + sfx, fromId, qty_percent=100, stop=activeSL)
+    else
+        // V5.5: Das letzte aktive Ziel schliesst immer 100 % (= den kompletten
+        // Rest). Vorher wurden 33/33/34 % einzeln gerundet - bei z.B. 41 Einheiten
+        // blieben 0,1 Einheiten ohne SL/TP offen und blockierten mit "Neue Trades
+        // nur ohne offene Position" alle weiteren Trades.
+        bool tp1Last = useTp1 and not useTp2 and not useTp3
+        bool tp2Last = useTp2 and not useTp3
+        if useTp1
+            strategy.exit("TP1" + sfx, fromId, qty_percent=tp1Last ? 100 : finalTp1Pct, limit=entryPrice + dir * f_dist(tp1AtrMult, tp1Ticks, refAtr), stop=activeSL)
+        if useTp2
+            strategy.exit("TP2" + sfx, fromId, qty_percent=tp2Last ? 100 : finalTp2Pct, limit=entryPrice + dir * f_dist(tp2AtrMult, tp2Ticks, refAtr), stop=activeSL)
+        if useTp3
+            strategy.exit("TP3" + sfx, fromId, qty_percent=100, limit=entryPrice + dir * f_dist(tp3AtrMult, tp3Ticks, refAtr), stop=activeSL)
+        if activeTpCount == 0
+            strategy.exit("SL Only" + sfx, fromId, qty_percent=100, stop=activeSL)
+
+// Schutz direkt mit der Entry-Order (nur wenn noch keine Position in dieser
+// Richtung offen ist - sonst zieht Block 2 die bestehenden Exits nach).
+f_placeInitialExits(bool isLong) =>
+    bool alreadyIn = isLong ? strategy.position_size > 0 : strategy.position_size < 0
+    if not alreadyIn
+        float dir = isLong ? 1.0 : -1.0
+        f_placeExits(isLong, close, atr, close - dir * f_slDist(atr))
+
+var int premBearCnt = 0
+var int premBullCnt = 0
+premBearCnt := barstate.isconfirmed ? (ema9 < ema21 ? premBearCnt + 1 : 0) : premBearCnt
+premBullCnt := barstate.isconfirmed ? (ema9 > ema21 ? premBullCnt + 1 : 0) : premBullCnt
+// V8.9: Ausgang je Einstieg zaehlen (nur bei 4-Teile-Ausstieg). Sobald die Position komplett zu ist, wird anhand der
+// Ausstiegs-Kommentare (TP1/TP2/TP3/Break-Even) bestimmt, wie weit der Trade kam.
+var int e4Done = 0
+var int e4CntStop = 0
+var int e4CntBE = 0
+var int e4Cnt1 = 0
+var int e4Cnt2 = 0
+var int e4Cnt3 = 0
+if strategy.position_size == 0
+    e4StopLbl := "Stop"
+var int lbStreak = 0
+var int lbPauseUntil = 0
+var int lbDay = 0
+int lbDayKey = month(time, "Europe/Berlin") * 100 + dayofmonth(time, "Europe/Berlin")
+if lbDayKey != lbDay
+    lbDay := lbDayKey
+    lbStreak := 0
+if lbOn and strategy.position_size == 0 and strategy.position_size[1] != 0
+    float lbSp = 0.0
+    float lbSq = 0.0
+    for i = e4Done to strategy.closedtrades - 1
+        lbSp += strategy.closedtrades.profit(i)
+        lbSq += math.abs(strategy.closedtrades.size(i))
+    float lbTicks = lbSq > 0 ? lbSp / lbSq / tick / (lucOn ? syminfo.pointvalue : 1.0) : 0.0
+    if lbTicks < -lbMinLoss
+        lbStreak += 1
+    else
+        lbStreak := 0
+    if lbStreak >= lbStops
+        lbPauseUntil := lbPauseMin > 0 ? time + lbPauseMin * 60000 : timestamp("Europe/Berlin", year(time, "Europe/Berlin"), month(time, "Europe/Berlin"), dayofmonth(time, "Europe/Berlin") + 1, 0, 0)
+        lbStreak := 0
+bool lbBlocked = lbOn and time < lbPauseUntil
+int swBars = math.max(1, math.round(swHours * 3600 / timeframe.in_seconds()))
+float swRange = ta.highest(high, swBars) - ta.lowest(low, swBars)
+bool swBlocked = swOn and swRange < swMinRange
+if exit4Mode and strategy.position_size == 0 and strategy.position_size[1] != 0
+    int e4Mx = 0
+    bool e4Be = false
+    for i = e4Done to strategy.closedtrades - 1
+        string cm = strategy.closedtrades.exit_comment(i)
+        if cm == "TP3"
+            e4Mx := math.max(e4Mx, 3)
+        else if cm == "TP2"
+            e4Mx := math.max(e4Mx, 2)
+        else if cm == "TP1"
+            e4Mx := math.max(e4Mx, 1)
+        else if cm == "Break-Even"
+            e4Be := true
+    if e4Mx >= 3
+        e4Cnt3 += 1
+    else if e4Mx == 2
+        e4Cnt2 += 1
+    else if e4Mx == 1
+        e4Cnt1 += 1
+    else if e4Be
+        e4CntBE += 1
+    else
+        e4CntStop += 1
+if strategy.position_size == 0
+    e4Done := strategy.closedtrades
+premStructLow = ta.lowest(low, premStructBars)
+premStructHigh = ta.highest(high, premStructBars)
+
+// ============================================================================
+// --- EXITS: LONG (offene Position, echter Einstiegspreis + Trailing) ---
+// ============================================================================
+if strategy.position_size > 0
+    entryPrice = strategy.position_avg_price
+    float activeSL = entryPrice - f_slDist(entryAtr)
+
+    if exitFull
+        e4StopLbl := "Stop"
+    else if exit4Mode
+        float profL = (longHighSinceEntry - entryPrice) / tick
+        e4StopLbl := "Stop"
+        if e4BeEarly > 0 and e4BeEarly < e4Tp1 and profL >= e4BeEarly
+            beEL = entryPrice + e4BeEarlyOff * tick
+            longTrailStop := na(longTrailStop) ? beEL : math.max(longTrailStop, beEL)
+            e4StopLbl := "Break-Even"
+        if profL >= e4Tp1
+            beL = entryPrice + e4BeOffset * tick
+            longTrailStop := na(longTrailStop) ? beL : math.max(longTrailStop, beL)
+            e4StopLbl := "Stop nach TP1"
+        if profL >= e4Tp2
+            e4StopLbl := "Stop nach TP2"
+        if e4Step > 0 and profL >= e4Tp3
+            ladL = entryPrice + (math.floor(profL / e4Step) - 1) * e4Step * tick
+            longTrailStop := na(longTrailStop) ? ladL : math.max(longTrailStop, ladL)
+        if profL >= e4Tp3
+            e4StopLbl := "Runner-Stufe"
+    else if usePremium
+        if premTrailMode == "Wolke" and premBearCnt >= premCloudConfirm and (not premCloudOnlyProfit or close > entryPrice)
+            strategy.close("Long", comment="Wolke dreht")
+        if (premTrailMode != "Wolke" or premCloudKeepTrail) and high >= entryPrice + premTrailAct * tick
+            candidateP = premTrailMode == "Struktur" ? premStructLow - premStructBuf * tick : longHighSinceEntry - premTrailDist * tick
+            if premTrailMode != "Struktur" or candidateP < close
+                longTrailStop := na(longTrailStop) ? candidateP : math.max(longTrailStop, candidateP)
+    else if useTrailingStop
+        activationPrice = f_trailActivationPrice(true, entryPrice)
+        if high >= activationPrice
+            candidate = longHighSinceEntry - trailStepTicks * tick
+            longTrailStop := na(longTrailStop) ? candidate : math.max(longTrailStop, candidate)
+    if not na(longTrailStop)
+        activeSL := math.max(activeSL, longTrailStop)
+
+    f_placeExits(true, entryPrice, entryAtr, activeSL)
+
+// ============================================================================
+// --- EXITS: SHORT (offene Position, echter Einstiegspreis + Trailing) ---
+// ============================================================================
+if strategy.position_size < 0
+    entryPrice = strategy.position_avg_price
+    float activeSL = entryPrice + f_slDist(entryAtr)
+
+    if exitFull
+        e4StopLbl := "Stop"
+    else if exit4Mode
+        float profS = (entryPrice - shortLowSinceEntry) / tick
+        e4StopLbl := "Stop"
+        if e4BeEarly > 0 and e4BeEarly < e4Tp1 and profS >= e4BeEarly
+            beES = entryPrice - e4BeEarlyOff * tick
+            shortTrailStop := na(shortTrailStop) ? beES : math.min(shortTrailStop, beES)
+            e4StopLbl := "Break-Even"
+        if profS >= e4Tp1
+            beS = entryPrice - e4BeOffset * tick
+            shortTrailStop := na(shortTrailStop) ? beS : math.min(shortTrailStop, beS)
+            e4StopLbl := "Stop nach TP1"
+        if profS >= e4Tp2
+            e4StopLbl := "Stop nach TP2"
+        if e4Step > 0 and profS >= e4Tp3
+            ladS = entryPrice - (math.floor(profS / e4Step) - 1) * e4Step * tick
+            shortTrailStop := na(shortTrailStop) ? ladS : math.min(shortTrailStop, ladS)
+        if profS >= e4Tp3
+            e4StopLbl := "Runner-Stufe"
+    else if usePremium
+        if premTrailMode == "Wolke" and premBullCnt >= premCloudConfirm and (not premCloudOnlyProfit or close < entryPrice)
+            strategy.close("Short", comment="Wolke dreht")
+        if (premTrailMode != "Wolke" or premCloudKeepTrail) and low <= entryPrice - premTrailAct * tick
+            candidateP = premTrailMode == "Struktur" ? premStructHigh + premStructBuf * tick : shortLowSinceEntry + premTrailDist * tick
+            if premTrailMode != "Struktur" or candidateP > close
+                shortTrailStop := na(shortTrailStop) ? candidateP : math.min(shortTrailStop, candidateP)
+    else if useTrailingStop
+        activationPrice = f_trailActivationPrice(false, entryPrice)
+        if low <= activationPrice
+            candidate = shortLowSinceEntry + trailStepTicks * tick
+            shortTrailStop := na(shortTrailStop) ? candidate : math.min(shortTrailStop, candidate)
+    if not na(shortTrailStop)
+        activeSL := math.min(activeSL, shortTrailStop)
+
+    f_placeExits(false, entryPrice, entryAtr, activeSL)
+
+// ============================================================================
+// --- VISUALS: EMA PLOTS (Stil: Durchgezogen oder Gepunktet als Näherung) ---
+// ============================================================================
+p9   = plot(show9   ? ema9   : na, color=col9,   linewidth=w9,   style=sty9=="Gepunktet"   ? plot.style_circles : plot.style_line, title="ALMA 9", linestyle=sty9=="Gestrichelt" ? plot.linestyle_dashed : plot.linestyle_solid)
+p15  = plot(show15  ? ema15  : na, color=col15,  linewidth=w15,  style=sty15=="Gepunktet"  ? plot.style_circles : plot.style_line, title="ALMA 15", linestyle=sty15=="Gestrichelt" ? plot.linestyle_dashed : plot.linestyle_solid)
+p21  = plot(show21  ? ema21  : na, color=col21,  linewidth=w21,  style=sty21=="Gepunktet"  ? plot.style_circles : plot.style_line, title="ALMA 21", linestyle=sty21=="Gestrichelt" ? plot.linestyle_dashed : plot.linestyle_solid)
+p50  = plot(show50  ? ema50  : na, color=col50,  linewidth=w50,  style=sty50=="Gepunktet"  ? plot.style_circles : plot.style_line, title="ALMA 50", linestyle=sty50=="Gestrichelt" ? plot.linestyle_dashed : plot.linestyle_solid)
+p100 = plot(show100 ? ema100 : na, color=col100, linewidth=w100, style=sty100=="Gepunktet" ? plot.style_circles : plot.style_line, title="ALMA 100", linestyle=sty100=="Gestrichelt" ? plot.linestyle_dashed : plot.linestyle_solid)
+p200 = plot(show200 ? ema200 : na, color=col200, linewidth=w200, style=sty200=="Gepunktet" ? plot.style_circles : plot.style_line, title="ALMA 200", linestyle=sty200=="Gestrichelt" ? plot.linestyle_dashed : plot.linestyle_solid)
+
+plot(vwapV, color=vwapColor, linewidth=vwapWidth, style=vwapStyle=="Gepunktet" ? plot.style_circles : plot.style_line, title="VWAP")
+
+ribbonColor = ema9 > ema21 ? ribbonBullColor : ribbonBearColor
+fill(p9, p21, color=color.new(ribbonColor, 100 - ribbonOpacity), title="ALMA 9/21 Band")
+
+// V5.7: Einstiegszone zwischen EMA 100 und EMA 200, gefärbt nach VWAP-Richtung
+fill(p100, p200, color=showZone100200 ? color.new(vwapIsGreen ? buySignalColor : sellSignalColor, 100 - zone100200Opacity) : na, title="100/200-Zone")
+
+triLongShow  = showTri and tri_long
+triShortShow = showTri and tri_short
+
+// V6.8: Dreiecke als Label statt 10x plotshape (plotshape erlaubt keine
+// Groesse aus einer Einstellung -> fruehere 10 Eintraege im Reiter "Stil").
+// Groesse weiter ueber "Groesse Dreieck", an/aus ueber "21/100 Dreieck anzeigen".
+// Die letzten 100 Dreiecke bleiben stehen; sie zaehlen nicht zum Signal-Limit.
+var array<label> triLabels = array.new<label>()
+triLblSize = f_getTextSize(sizeTri)
+if triLongShow
+    triLabels.push(label.new(bar_index, low, "", xloc=xloc.bar_index, yloc=yloc.belowbar, style=label.style_triangleup, color=buySignalColor, size=triLblSize))
+if triShortShow
+    triLabels.push(label.new(bar_index, high, "", xloc=xloc.bar_index, yloc=yloc.abovebar, style=label.style_triangledown, color=sellSignalColor, size=triLblSize))
+while triLabels.size() > 100
+    label.delete(triLabels.shift())
+
+// V5.6: Top-Down-Dashboard. Trend je Zeitrahmen = Wolke (EMA 9 ueber/unter EMA 21)
+// auf diesem Zeitrahmen. Hoehere Zeitrahmen zeigen die LAUFENDE Kerze (kann sich
+// bis zum Kerzenschluss noch aendern). Die alten Schalter "Sektion: ..." sind ohne
+// Wirkung, bleiben aber stehen, damit sich die Einstellungs-IDs nicht verschieben.
+f_cloudBull() => ta.alma(close, 9, almaOffset, almaSigma) > ta.alma(close, 21, almaOffset, almaSigma)
+bool trend30  = request.security(syminfo.tickerid, "30",  f_cloudBull(), lookahead = barmerge.lookahead_off)
+bool trend1h  = request.security(syminfo.tickerid, "60",  f_cloudBull(), lookahead = barmerge.lookahead_off)
+bool trend4h  = request.security(syminfo.tickerid, "240", f_cloudBull(), lookahead = barmerge.lookahead_off)
+bool trendDay = request.security(syminfo.tickerid, "D",   f_cloudBull(), lookahead = barmerge.lookahead_off)
+bool trendWk  = request.security(syminfo.tickerid, "W",   f_cloudBull(), lookahead = barmerge.lookahead_off)
+bool trend15m = request.security(syminfo.tickerid, "15",  f_cloudBull(), lookahead = barmerge.lookahead_off)
+bool trend5m  = request.security(syminfo.tickerid, "5",   f_cloudBull(), lookahead = barmerge.lookahead_off)
+bool trend3m  = request.security(syminfo.tickerid, "3",   f_cloudBull(), lookahead = barmerge.lookahead_off)
+bool trend1m  = request.security(syminfo.tickerid, "1",   f_cloudBull(), lookahead = barmerge.lookahead_off)
+
+// V5.8: Top-Down-Fazit schon hier, damit die Signal-Labels darauf zugreifen
+// koennen. V12.4: 9 Trends (Woche, Tag, 4 Std, 1 Std, 30, 15, 5, 3, 1 Min), ab "fazitMin" gleichfarbig gibt es eine Richtung.
+// Die VWAP-Zeile gibt es nicht mehr.
+int  tdGreens    = (trendWk ? 1 : 0) + (trendDay ? 1 : 0) + (trend4h ? 1 : 0) + (trend1h ? 1 : 0) + (trend30 ? 1 : 0) + (trend15m ? 1 : 0) + (trend5m ? 1 : 0) + (trend3m ? 1 : 0) + (trend1m ? 1 : 0)
+bool tdShortOnly = 9 - tdGreens >= fazitMin
+bool tdLongOnly  = tdGreens >= fazitMin
+color counterTrendColor = color.new(color.gray, 20)
+// V11.0: Zustand "Luft holen" (Durchbruch durch 100/200), Verbrauch am Ende des Skripts
+var bool bpArmL = false
+var bool bpArmS = false
+var int bpTimeL = 0
+var int bpTimeS = 0
+bool bpUseL = bluePullOn and bpArmL and vwapIsGreen and time - bpTimeL <= bluePullMin * 60000
+bool bpUseS = bluePullOn and bpArmS and not vwapIsGreen and time - bpTimeS <= bluePullMin * 60000
+// Label-Farben: gegen das Top-Down-Fazit (z.B. KAUF bei "Short suchen") = grau
+f_buyLabelColor()  => (greyCounterTrend and tdShortOnly) or (greyVsVwap and not vwapIsGreen) ? counterTrendColor : buySignalColor
+f_sellLabelColor() => (greyCounterTrend and tdLongOnly) or (greyVsVwap and vwapIsGreen) ? counterTrendColor : sellSignalColor
+
+// ============================================================================
+// --- VISUALS: SIGNAL-MARKER ---
+// ============================================================================
+// V5.7: Alle KAUF/VERKAUF-Labels (Scalp, Setups, Zonen-Reversal) laufen durch
+// diese Liste; ueber "Max. Signale im Chart" hinaus wird das aelteste geloescht.
+var array<label> sigLabels = array.new<label>()
+f_trackSignal(label lbl) =>
+    sigLabels.push(lbl)
+    while sigLabels.size() > maxSignalLabels
+        label.delete(sigLabels.shift())
+    lbl
+
+f_signalLabel(bool showIt, bool isLong, bool isShort, string tag, string sizeStr) =>
+    labelSize = f_getTextSize(sizeStr)
+    if showIt and isLong
+        f_trackSignal(label.new(bar_index, low, "KAUF" + (tag == "" ? "" : " (" + tag + ")"), xloc=xloc.bar_index, yloc=yloc.belowbar, color=(tag == "Scalp" and bpUseL) ? bluePullCol : (tag == "Scalp" and greyScalpEma and not vwapIsGreen and ema200 < ema100) ? counterTrendColor : f_buyLabelColor(), style=label.style_label_up, textcolor=color.white, size=labelSize))
+    if showIt and isShort
+        f_trackSignal(label.new(bar_index, high, "VERKAUF" + (tag == "" ? "" : " (" + tag + ")"), xloc=xloc.bar_index, yloc=yloc.abovebar, color=(tag == "Scalp" and bpUseS) ? bluePullCol : (tag == "Scalp" and greyScalpEma and vwapIsGreen and ema200 > ema100) ? counterTrendColor : f_sellLabelColor(), style=label.style_label_down, textcolor=color.white, size=labelSize))
+
+f_signalLabel(showSetupAAA, setupAAA_long, setupAAA_short, "A+++", sizeSetupAAA)
+f_signalLabel(showScalp, scalp_long, scalp_short, "Scalp", sizeScalp)
+
+// V10.9: Scalp-Label auf der aktuellen Kerze entfernen, wenn Voll / Zonen-Bestaetigung dort ein eigenes Label setzt
+f_dropScalpThisBar() =>
+    if hideScalpDup and sigLabels.size() > 0
+        for i = sigLabels.size() - 1 to 0
+            label l = sigLabels.get(i)
+            if label.get_x(l) < bar_index
+                break
+            if str.contains(label.get_text(l), "(Scalp)")
+                label.delete(l)
+                sigLabels.remove(i)
+// (21/100-Dreieck wird weiter unten als eigenes plotshape-Dreieck gezeichnet, nicht als Text-Label)
+
+// ============================================================================
+// --- HANDY-ALARME (lesbar) ---
+// Beispiel:
+//   🟢 KAUF (Zone-Reversal) · XAUUSD 1 Min
+//   Preis 4317.00 · HTF-Support 4312.02–4317.46
+//   VWAP rot (Short-Bias) · Bias leicht bärisch · RSI 52
+// ============================================================================
+f_tfText() =>
+    timeframe.isminutes ? timeframe.period + " Min" : timeframe.period
+
+f_biasPlain() =>
+    (bullPct - bearPct) >= 40.0 ? "stark bullisch" : (bearPct - bullPct) >= 40.0 ? "stark bärisch" : (bullPct > bearPct ? "leicht bullisch" : "leicht bärisch")
+
+// V10.6: TELEGRAM. TradingView kann nicht direkt an Telegram senden; der Alarm braucht dafuer eine Webhook-URL
+// (https://api.telegram.org/bot<TOKEN>/sendMessage), die der Nutzer im Alarm-Fenster selbst eintraegt. Der Token steht NIE im Skript.
+// Mit "Telegram-Format" aus (Standard) sind die Nachrichten normaler Text (App/Popup). An: JSON {"chat_id":"...","text":"..."}.
+groupTg = "Telegram (V10.6)"
+tgOn   = input.bool(false, "Nachrichten im Telegram-Format senden (JSON)", group=groupTg, tooltip="AN: Voll-Alarm und „Premium: Trade eröffnet“ werden als JSON für die Telegram-Bot-API gesendet. Dann sieht ein Alarm ohne Webhook-URL (nur App/Popup) das JSON als Text. AUS: normaler Text für App, Popup, E-Mail.")
+tgChat = input.string("", "Telegram Chat-ID", group=groupTg, tooltip="Deine Chat-ID (Zahl). Der Bot-Token wird NICHT hier eingetragen, sondern nur in der Webhook-URL des Alarms.")
+f_tg(string msg) =>
+    string tgMsg = str.replace_all(str.replace_all(msg, "\\", "\\\\"), "\"", "\\\"")
+    tgMsg := str.replace_all(tgMsg, "\n", "\\n")
+    tgOn ? "{\"chat_id\":\"" + tgChat + "\",\"text\":\"" + tgMsg + "\"}" : msg
+
+f_pushAlert(bool isLong, string tag, string extra) =>
+    string head = (isLong ? "🟢 KAUF (" : "🔴 VERKAUF (") + tag + ") · " + syminfo.ticker + " " + f_tfText()
+    string line2 = "Preis " + str.tostring(close, format.mintick) + (extra == "" ? "" : " · " + extra)
+    string line3 = "VWAP " + (vwapIsGreen ? "grün (Long-Bias)" : "rot (Short-Bias)") + " · Bias " + f_biasPlain() + " · RSI " + str.tostring(rsiVal, "#")
+    alert(head + "\n" + line2 + "\n" + line3, alert.freq_once_per_bar_close)
+
+if pushAAA and (setupAAA_long or setupAAA_short)
+    f_pushAlert(setupAAA_long, "A+++", "")
+if pushScalp and (scalp_long or scalp_short)
+    f_pushAlert(scalp_long, "Scalp", "")
+if pushTri and (tri_long or tri_short)
+    f_pushAlert(tri_long, "21/100 Dreieck", "")
+
+// ============================================================================
+// --- DASHBOARD ---
+// ============================================================================
+tSize = f_getTextSize(dashTextSize)
+
+
+// V5.9: ruhiges Dashboard - neutraler weisser Hintergrund, nur die SCHRIFT der
+// Werte ist gruen/rot. Neutrale Werte in grau, Beschriftungen dunkelgrau.
+color dashBg      = color.new(color.white, 0)
+color dashLabelCol = color.new(#434651, 0)
+color dashNeutral = color.new(color.gray, 0)
+
+var table d = table.new(f_getDashPos(dashPosInput), 2, 20, bgcolor=dashBg, border_width=1, border_color=color.new(color.gray, 80))
+
+f_rowShown(int row) =>
+    switch row
+        0 => showRow0
+        1 => showRow1
+        2 => false
+        3 => showRow3
+        4 => showRow4
+        5 => showRow5
+        6 => showRow6
+        7 => showRow7
+        8 => showRow8
+        9 => showRow9
+        10 => showRow10
+        11 => showRow11
+        12 => showRow12
+        13 => showRow13
+        14 => showRow14
+        15 => showRow15
+        16 => showRow16
+        17 => showRow17
+        => true
+
+// V12.3: Reihenfolge im Dashboard von oben nach unten (Rang je Zeilen-ID):
+// Version, Session, VWAP, Woche, Tag, 4 Std, 1 Std, 30 Min, 15, 5, 3, 1 Min, Fazit, 100/200, HTF-Zone, Ausgaenge, Filter, Nachricht.
+f_rowRank(int row) =>
+    switch row
+        0 => 0
+        1 => 1
+        2 => 2
+        7 => 3
+        6 => 4
+        5 => 5
+        4 => 6
+        3 => 7
+        14 => 8
+        15 => 9
+        16 => 10
+        17 => 11
+        8 => 12
+        9 => 13
+        10 => 14
+        11 => 15
+        12 => 16
+        13 => 17
+        => row
+
+f_dispRow(int row) =>
+    int r = 0
+    int rk = f_rowRank(row)
+    for k = 0 to 17
+        if k != row and f_rowRank(k) < rk and f_rowShown(k)
+            r += 1
+    r
+
+f_dashRow(int row, string name, string val, color valCol) =>
+    if f_rowShown(row)
+        int rr = f_dispRow(row)
+        table.cell(d, 0, rr, name, text_color=dashLabelCol, bgcolor=dashBg, text_size=tSize, text_halign=text.align_left)
+        table.cell(d, 1, rr, val, text_color=valCol, bgcolor=dashBg, text_size=tSize, text_halign=text.align_right)
+
+f_trendRow(int row, string name, bool isBull) =>
+    f_dashRow(row, name, isBull ? "grün" : "rot", isBull ? buySignalColor : sellSignalColor)
+
+// V5.2: Die Strategie rechnet nur auf geschlossenen Kerzen (siehe V5.0). Direkt
+// nach dem Laden ist die laufende Kerze noch nicht berechnet -> barstate.islast
+// ist dann nirgends wahr. islastconfirmedhistory zeichnet das Dashboard sofort
+// auf der letzten geschlossenen Kerze; ab dem naechsten Schluss uebernimmt islast.
+if barstate.islast or barstate.islastconfirmedhistory
+    table.clear(d, 0, 0, 1, 19)
+    table.set_position(d, f_getDashPos(dashPosInput))
+
+    f_dashRow(0, "Version", scriptVersion + (usePremium ? " Premium" : ""), usePremium ? color.new(color.orange, 0) : dashNeutral)
+    // V6.5: Zeile "Session" (inkl. Asia) wird weiter unten geschrieben.
+
+    f_trendRow(7, "Trend Woche", trendWk)
+    f_trendRow(6, "Trend Tag", trendDay)
+    f_trendRow(5, "Trend 4 Std", trend4h)
+    f_trendRow(4, "Trend 1 Std", trend1h)
+    f_trendRow(3, "Trend 30 Min", trend30)
+    f_trendRow(14, "Trend 15 Min", trend15m)
+    f_trendRow(15, "Trend 5 Min", trend5m)
+    f_trendRow(16, "Trend 3 Min", trend3m)
+    f_trendRow(17, "Trend 1 Min", trend1m)
+
+    // Fazit V12.4: 9 Trends (Woche, Tag, 4 Std, 1 Std, 30, 15, 5, 3, 1 Min); ab fazitMin gleichfarbig gibt es eine Richtung
+    int greens = tdGreens
+    int reds = 9 - greens
+    string fzStrong = math.max(greens, reds) >= 7 ? " (stark)" : ""
+    string fazitTxt = reds >= fazitMin ? str.tostring(reds) + "/9 rot → Short suchen" + fzStrong : greens >= fazitMin ? str.tostring(greens) + "/9 grün → Long suchen" + fzStrong : str.tostring(greens) + " grün / " + str.tostring(reds) + " rot → abwarten"
+    color fazitCol = reds >= fazitMin ? sellSignalColor : greens >= fazitMin ? buySignalColor : dashNeutral
+    f_dashRow(8, "Fazit", fazitTxt, fazitCol)
+
+    // V5.9: Lage zur Einstiegszone zwischen EMA 100 und EMA 200 (Chart-Zeitrahmen).
+    // In der Zone farbig (VWAP-Richtung), sonst grau mit Abstand in USD.
+    float zoneLo = math.min(ema100, ema200)
+    float zoneHi = math.max(ema100, ema200)
+    string lageTxt = close > zoneHi ? "über Zone (+" + str.tostring(close - zoneHi, "#.0") + " $)" : close < zoneLo ? "unter Zone (−" + str.tostring(zoneLo - close, "#.0") + " $)" : "in 100/200-Zone"
+    color lageCol = close >= zoneLo and close <= zoneHi ? (vwapIsGreen ? buySignalColor : sellSignalColor) : dashNeutral
+    f_dashRow(9, "100/200", lageTxt, lageCol)
+
+// ============================================================================
+// --- ALERTS (Golden EMA Strategie) ---
+// ============================================================================
+alertcondition(setupAAA_long or setupAAA_short, "Setup A+++", "Golden EMA V4: Setup A+++ VWAP ({{ticker}})")
+alertcondition(scalp_long or scalp_short, "Scalping Signal", "Golden EMA V4: Scalping 9/21 ({{ticker}})")
+alertcondition(tri_long or tri_short, "21/100 Dreieck", "Golden EMA V4: 21/100 Kreuzung ({{ticker}})")
+
+
+// ~~ Tooltips {
+// Support- und Resistance-Zonen: "Ranked Support & Resistance Zones" von Zeiierman
+// Lizenz CC BY-NC-SA 4.0 – https://creativecommons.org/licenses/by-nc-sa/4.0/
+// Geändert und in diese Strategie eingebaut.
+srT1  = "Controls how many of the highest-ranked support and resistance zones are visible on the chart."
+srT2  = "Maximum number of S/R zones stored internally before the lowest-ranked zones are removed."
+srT3  = "Pivot confirmation length. Higher values create fewer but more confirmed levels."
+srT4  = "Minimum pivot displacement measured in ATR. Helps filter weak pivots."
+srT5  = "Zones closer than this ATR multiple can be absorbed into an existing zone instead of creating duplicates."
+srT6  = "Zone thickness measured in ATR."
+srT7  = "Length used to calculate the average volume baseline for the ranking engine."
+srT8  = "EMA length used to score trend alignment. Support above EMA and resistance below EMA receive stronger scores."
+srT9  = "Controls how much price must close beyond a zone before it is considered broken."
+srT10 = "Shows or hides the internal bullish and bearish strength bars inside each S/R zone."
+srT11 = "Shows or hides smart text inside each S/R zone."
+srT12 = "Optional filter for visible zones."
+srT13 = "Deletes zones after this many bars. Also contributes to ranking decay."
+srT14 = "Shows or hides the compact dashboard."
+srT15 = "Shows or hides labels when zones break."
+srT16 = "Controls text size used by strength percentage labels."
+srT17 = "Controls text size used by zone text labels."
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Inputs {
+srGRank     = "S/R-Zonen: Ranking"
+srGDetect   = "S/R-Zonen: Swing Detection"
+srGScore    = "S/R-Zonen: Strength Engine"
+srGDisplay  = "S/R-Zonen: Display"
+srGColors   = "S/R-Zonen: Colors"
+srGBreaks   = "S/R-Zonen: Breaks"
+
+srVisibleLimit = input.int(8, "Show Top Zones", minval = 1, maxval = 30, tooltip = srT1, group = srGRank)
+srStoredLimit  = input.int(60, "Max Stored Zones", minval = 10, maxval = 250, tooltip = srT2, group = srGRank)
+
+srPivotSpan      = input.int(5, "Pivot Length", minval = 2, maxval = 50, tooltip = srT3, group = srGDetect)
+srMinSwingAtr    = input.float(0.15, "Min Pivot ATR", minval = 0.0, maxval = 5.0, step = 0.05, tooltip = srT4, group = srGDetect)
+srAbsorbAtr      = input.float(0.55, "Absorb Similar Zones", minval = 0.0, maxval = 3.0, step = 0.05, tooltip = srT5, group = srGDetect)
+srZoneAtrWidth   = input.float(0.40, "Zone Width ATR", minval = 0.05, maxval = 2.0, step = 0.05, tooltip = srT6, group = srGDetect)
+
+srVolLen    = input.int(20, "Volume MA Length", minval = 1, tooltip = srT7, group = srGScore)
+srTrendLen  = input.int(50, "Trend ALMA Length", minval = 1, tooltip = srT8, group = srGScore)
+
+srBreakAtr  = input.float(0.12, "Break Close Buffer ATR", minval = 0.0, maxval = 3.0, step = 0.05, tooltip = srT9, group = srGBreaks)
+srKeepBrokenCount = input.int(4, "Keep Broken Zones", minval = 0, maxval = 30, group = srGBreaks)
+
+srShowZones = input.bool(false, "Lokale S/R-Zonen anzeigen (dieser Timeframe)", tooltip = "Zeigt oder versteckt die auf DIESEM Chart selbst berechneten Support-/Resistance-Zonen (im Timeframe des Charts, an das dieses Script gerade angehängt ist). Für Zonen von einem ANDEREN (höheren) Timeframe siehe die Gruppe 'S/R-Zonen: Higher-Timeframe Projektion' weiter unten.", group = srGDisplay)
+srDirectionFilter = input.string("All", "Direction Filter (nur lokale Zonen)", options = ["All", "Support Only", "Resistance Only"], tooltip = srT12, group = srGDisplay)
+srShowStrengthBars = input.bool(true, "Show Strength Bars (nur lokale Zonen)", tooltip = srT10, group = srGDisplay)
+srShowZoneText     = input.bool(true, "Show Zone Text (nur lokale Zonen)", tooltip = srT11, group = srGDisplay)
+srStrengthTextSize = input.string("auto", "Strength Text Size (nur lokale Zonen)", options = ["auto", "tiny", "small", "normal", "large", "huge"], tooltip = srT16, group = srGDisplay)
+srZoneTextSize     = input.string("auto", "Zone Text Size (nur lokale Zonen)", options = ["auto", "tiny", "small", "normal", "large", "huge"], tooltip = srT17, group = srGDisplay)
+
+srGHtf = "S/R-Zonen: Higher-Timeframe Projektion"
+srShowHtfZones    = input.bool(true, "HTF-Zonen auf diesem Chart anzeigen (Ein/Aus)", tooltip = "Zeigt die auf dem unten gewählten höheren Timeframe berechneten Support-/Resistance-Zonen zusätzlich auf DIESEM Chart an — z.B. die 15-Minuten-Zonen im 1-Minuten- oder 3-Minuten-Chart. Pro Chart-Instanz (also pro Pane/Timeframe) einzeln ein- und ausschaltbar über dieses Häkchen.", group = srGHtf)
+srHtfTimeframe    = input.timeframe("30", "Timeframe der HTF-Zonen", tooltip = "Auf welchem Timeframe die projizierten Zonen berechnet werden, z.B. '15' für 15-Minuten. Bleibt gleich, egal welchen Timeframe dieser Chart gerade zeigt (1, 3, ...).", group = srGHtf)
+srHtfVisibleLimit = input.int(8, "Anzahl HTF-Zonen", minval = 1, maxval = 30, group = srGHtf)
+srHtfTextSize     = input.string("huge", "HTF Zone Text Size", options = ["auto", "tiny", "small", "normal", "large", "huge"], tooltip = "Schriftgröße der 'HTF Support/Resistance'-Beschriftung in den projizierten Zonen.", group = srGHtf)
+
+srSupportColor    = input.color(color.rgb(26, 216, 194, 50), "Support", inline = "src", group = srGColors)
+srResistanceColor = input.color(color.rgb(216, 76, 26, 50), "Resistance", inline = "src", group = srGColors)
+srBrokenColor     = input.color(color.rgb(148, 163, 184, 72), "Broken", group = srGColors)
+brkShow      = input.bool(true, "Gebrochene lokale Zonen anzeigen (V12.0)", group = srGColors, tooltip = "V12.0: Lokale Zonen, die der Kurs durchbrochen hat, bleiben als graue Zone stehen. Aus = sie verschwinden sofort beim Bruch. Wie viele gleichzeitig stehen bleiben: Einstellung Keep Broken Zones (Standard 4, bis 30).")
+brkColor     = input.color(color.rgb(100, 116, 139, 0), "Gebrochene Zonen: Farbe (V12.0)", group = srGColors)
+brkFillOpa   = input.int(45, "Gebrochene Zonen: Deckkraft Füllung (0-100)", minval = 0, maxval = 100, group = srGColors)
+brkBorderOpa = input.int(90, "Gebrochene Zonen: Deckkraft Rand (0-100)", minval = 0, maxval = 100, group = srGColors)
+brkLblOn     = input.bool(true, "Gebrochene Zonen: Beschriftung (gebrochen + Preis)", group = srGColors)
+var array<label> brkLabels = array.new<label>()
+
+// ============================================================================
+// V6.5: ASIA-SESSION + 100/200-KREUZ-LINIEN
+// Absichtlich als LETZTE Einstellungen, damit sich die Nummern aller bisherigen
+// Einstellungen (inkl. Farben) nicht verschieben.
+// ============================================================================
+// V6.6: gleiche Gruppe wie London/New York -> TradingView zeigt alles in
+// EINEM Block "Session Filter" an, obwohl die Zeilen hier unten stehen.
+groupAsia     = groupSession
+asiaStartHour = input.int(2, "Asia Start (Stunde, Berlin-Zeit)", minval=0, maxval=23, group=groupAsia, inline="asia")
+asiaEndHour   = input.int(8, "Asia Ende (Stunde, Berlin-Zeit)", minval=0, maxval=23, group=groupAsia, inline="asia")
+showCrossLines = input.bool(true, "100/200-Kreuz-Linien anzeigen", group=groupAsia, inline="xl", tooltip="Kurze senkrechte Linie, wenn EMA 100 den EMA 200 kreuzt: rot = EMA 100 unter EMA 200, gruen = darueber. Nur waehrend London, New York oder Asia. Die letzten 50 bleiben stehen.")
+crossLineWidth = input.int(4, "Dicke", minval=1, maxval=10, group=groupAsia, inline="xl")
+
+// V6.7: Tages-/Wochen-/Monatslevel (uebernommen aus "Trading Level Strategy -
+// Version 7", NUR die Linien, ohne Trade-Logik). Standardfarben = Einstellungen
+// aus dem 1-Min-Chart. Absichtlich am Ende, damit sich nichts verschiebt.
+groupLevels = "Tages-/Wochen-/Monatslevel"
+showDayLvl   = input.bool(true, "Tageslevel anzeigen (Vortag Hoch/Tief)", group=groupLevels, inline="lvD")
+dayLvlColor  = input.color(#2962FF, "", group=groupLevels, inline="lvD")
+showWeekLvl  = input.bool(true, "Wochenlevel anzeigen (Vorwoche Hoch/Tief)", group=groupLevels, inline="lvW")
+weekLvlColor = input.color(#FF9800, "", group=groupLevels, inline="lvW")
+showMonthLvl = input.bool(true, "Monatslevel anzeigen (Vormonat Hoch/Tief)", group=groupLevels, inline="lvM")
+monthLvlColor= input.color(#9C27B0, "", group=groupLevels, inline="lvM")
+
+// V7.4: Zonen-Bestaetigung (Playbook 7e) + Schalter fuer den Zonen-Beruehrungs-Alarm.
+// Absichtlich am Ende, damit sich die Nummern der bisherigen Einstellungen nicht verschieben.
+groupZC = "Zusatz-Signal: Zonen-Bestätigung (Playbook 7e)"
+showZC     = input.bool(true,  "Zonen-Bestätigung anzeigen", group=groupZC, tooltip="Nach Berührung einer HTF-Resistance-Zone: sobald EMA 21 < EMA 100 (rotes Dreieck), Kurs < VWAP (rot), EMA 100 < EMA 200 (rote Kreuz-Linie) und EMA 9 < EMA 21 (Scalp) gleichzeitig erfüllt sind -> VERKAUF (Zonen-Bestätigung). Reihenfolge egal. Long gespiegelt an der Support-Zone.")
+zcWindowMin = input.int(180, "Zeitfenster nach Zonenberührung (Min)", minval=10, maxval=1440, group=groupZC, tooltip="So lange nach der Zonenberührung dürfen die Bestätigungen eintreffen. Schließt eine Kerze jenseits der Zone, verfällt das Fenster sofort.")
+pushZC     = input.bool(false,  "Zonen-Bestätigung", group=groupPush, tooltip="Push-Nachricht bei jedem KAUF/VERKAUF (Zonen-Bestätigung), auch „früh“.")
+tradeZC = true
+pushZoneTouch = input.bool(false, "Zonen-Berührung (HTF-Zone)", group=groupPush, tooltip="Alarm, sobald der Kurs eine HTF-Zone (Resistance oder Support) berührt (seit V6.3).")
+zcDetectMode = input.string("Mittel – 3 Kerzen (1,5 Std)", "Abpraller-Erkennung (Zonen-Bestätigung)", options=["Früh – 2 Kerzen (1 Std)", "Mittel – 3 Kerzen (1,5 Std)", "Normal – 5 Kerzen (2,5 Std)"], group=groupZC, tooltip="Wie viele 30-Min-Kerzen nach einem Hoch/Tief abgewartet werden, bis es als Abpraller gilt. Früh/Mittel: schneller, besserer Preis, aber mehr Fehlstarts; Signale heißen dann 'Zonen-Bestätigung früh'. Normal = nur die großen HTF-Zonen (Früherkennung aus).")
+// V7.7: weitere Handy-Alarme (Standard aus), im Block "Automatisierung: Handy-Alarme"
+pushCross100200 = input.bool(false, "100/200-Kreuz (nur in Sessions)", group=groupPush, tooltip="EMA 100 kreuzt EMA 200 (rote/grüne Kreuz-Linie). Nur in London/New York/Asia, max. 1 Alarm alle 10 Min.")
+pushVwapFlip    = input.bool(false, "VWAP-Wechsel (nur in Sessions)", group=groupPush, tooltip="Kurs wechselt über/unter den VWAP (grün ↔ rot). Nur in London/New York/Asia, max. 1 Alarm alle 10 Min.")
+pushLevelTouch  = input.bool(false, "Tages-/Wochen-/Monatslevel berührt", group=groupPush, tooltip="Kurs berührt Vortages-, Vorwochen- oder Vormonats-Hoch/-Tief (nur angezeigte Level). Pro Level max. 1 Alarm alle 30 Min.")
+pushFazit       = input.bool(false, "Fazit wechselt (Long/Short suchen)", group=groupPush, tooltip="Dashboard-Fazit wechselt auf „Long suchen“ (Schwelle „Fazit: Richtung ab … von 9“, Standard ≥5/9 grün) oder „Short suchen“ (≥5/9 rot).")
+// V7.8: Trend bestaetigt (alle 4 Bedingungen, OHNE Zonen-Abpraller). Am Ende angefuegt.
+groupTC  = "Zusatz-Signal: Trend bestätigt (ohne Zone)"
+showTC   = input.bool(false, "„Trend bestätigt“ anzeigen", group=groupTC, tooltip="Signal, sobald EMA 21 < EMA 100, Kurs < VWAP, EMA 100 < EMA 200 und EMA 9 < EMA 21 erstmals gleichzeitig erfüllt sind (Short); Long gespiegelt. Kein Zonen-Abpraller nötig.")
+tcGapMin = input.int(60, "Mindestabstand gleiche Richtung (Min)", minval=0, maxval=1440, group=groupTC, tooltip="Dieselbe Richtung erst wieder nach dieser Zeit (und nur, wenn zwischendurch eine Bedingung weggefallen war). Die Gegenrichtung ist jederzeit möglich.")
+tradeTC = false
+pushTC   = input.bool(false, "Trend bestätigt", group=groupPush, tooltip="Push-Nachricht bei KAUF/VERKAUF (Trend bestätigt).")
+// V7.9: Label-Etagen gegen Ueberlappung (am Ende angefuegt)
+labelTierAtr = input.float(1.0, "Label-Abstand je Etage (x ATR)", minval=0.0, maxval=5.0, step=0.1, group=groupVis, tooltip="Signale stapeln sich in Etagen: Scalp/A+++/Dreieck direkt an der Kerze, Zonen-Reversal 1 Etage, Zonen-Bestätigung 2 Etagen, Trend bestätigt 3 Etagen weiter weg. Verkauf nach oben, Kauf nach unten.")
+// V8.1: eigene Trading-Session je Setup (Backtest 28.09.2026). Nur fuer Orders -
+// Anzeige und Handy-Alarme bleiben rund um die Uhr. Gruppe = Sessions-Block.
+sessAAA = "London + Asia"
+sessScalp = "London"
+sessTri = "Asia"
+sessZR = "Asia"
+sessZC = sessPremVoll
+sessTC = "London"
+
+
+// Asia darf ueber Mitternacht gehen (z.B. 23 bis 7 Uhr)
+inAsia = asiaStartHour <= asiaEndHour ? (berlinHour >= asiaStartHour and berlinHour < asiaEndHour) : (berlinHour >= asiaStartHour or berlinHour < asiaEndHour)
+inSession = not useSessionFilter or inLondon or inNY or inAsia
+
+// true, wenn die aktuelle Kerze in einer der gewaehlten Sessions liegt
+f_sessOk(string opt) =>
+    not useSessionFilter or opt == "Rund um die Uhr" or (inLondon and (opt == "London" or opt == "London + Asia" or opt == "London + New York" or opt == "Alle drei Sessions")) or (inNY and (opt == "New York" or opt == "London + New York" or opt == "Alle drei Sessions")) or (inAsia and (opt == "Asia" or opt == "London + Asia" or opt == "Alle drei Sessions"))
+
+longTradeSignal  = canOpenMore and (
+     (tradeSetupAAA and setupAAA_long and f_sessOk(sessAAA)) or
+     (tradeScalp and scalp_long and f_sessOk(sessScalp)) or (tradeTri and tri_long and f_sessOk(sessTri)))
+
+shortTradeSignal = canOpenMore and (
+     (tradeSetupAAA and setupAAA_short and f_sessOk(sessAAA)) or
+     (tradeScalp and scalp_short and f_sessOk(sessScalp)) or (tradeTri and tri_short and f_sessOk(sessTri)))
+
+// Dashboard-Zeile "Session" (inkl. Asia)
+if barstate.islast or barstate.islastconfirmedhistory
+    f_dashRow(1, "Session", inLondon ? "London aktiv" : inNY ? "New York aktiv" : inAsia ? "Asia aktiv" : "außerhalb Session", dashNeutral)
+
+// 100/200-Kreuz-Linien (nur in London, New York oder Asia)
+bool crossDn100200 = ta.crossunder(ema100, ema200) and barClosed
+bool crossUp100200 = ta.crossover(ema100, ema200) and barClosed
+var array<line> crossLines = array.new<line>()
+if showCrossLines and (inLondon or inNY or inAsia) and (crossDn100200 or crossUp100200)
+    float lnAtr = atr
+    float lnMid = math.avg(ema100, ema200)
+    color lnCol = crossDn100200 ? color.new(color.red, 0) : color.new(color.green, 0)
+    crossLines.push(line.new(bar_index, lnMid + 2.0 * lnAtr, bar_index, lnMid - 2.0 * lnAtr, xloc=xloc.bar_index, color=lnCol, width=crossLineWidth, style=line.style_solid))
+    while crossLines.size() > 50
+        line.delete(crossLines.shift())
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Core calculations {
+srAtrRaw  = ta.atr(14)
+srAtr     = na(srAtrRaw) or srAtrRaw == 0 ? syminfo.mintick * 10.0 : srAtrRaw
+srVolBase = ta.sma(volume, srVolLen)
+srTrendBase = ta.alma(close, srTrendLen, almaOffset, almaSigma)
+srBarMs     = timeframe.in_seconds(timeframe.period) * 1000
+
+srPivotHigh = ta.pivothigh(high, srPivotSpan, srPivotSpan)
+srPivotLow = ta.pivotlow(low, srPivotSpan, srPivotSpan)
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Zone type {
+type RankedZone
+    float score
+    float top
+    float bottom
+    float mid
+    int   dir
+    int   bornBar
+    int   leftTime
+    float width
+    float mitigation
+    float touchCount
+    float volScore
+    float trendScore
+    float swingScore
+    int   bullStrength
+    int   bearStrength
+    bool  broken
+    line  centerLine
+    box   bodyBox
+    box   bullBar
+    box   bearBar
+    label eventLabel
+
+var array<RankedZone> srZones = array.new<RankedZone>()
+var array<RankedZone> srBrokenZones = array.new<RankedZone>()
+var string srPreviousLeaderKey = ""
+var string srLastBreakSide = "None"
+var int srLastBreakIndex = na
+
+srNewTopRankAlert = false
+
+srSupportCreatedAlert = false
+srResistanceCreatedAlert = false
+
+srTopSupportAlert = false
+srTopResistanceAlert = false
+
+srSupportBreakAlert = false
+srResistanceBreakAlert = false
+
+srSupportTouchAlert = false
+srResistanceTouchAlert = false
+
+srSupportMitigatedAlert = false
+srResistanceMitigatedAlert = false
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Methods {
+method canDisplay(RankedZone z) =>
+    srShowZones and (srDirectionFilter == "All" or srDirectionFilter == "Support Only" and z.dir == -1 or srDirectionFilter == "Resistance Only" and z.dir == 1)
+
+method overlaps(RankedZone z, float newTop, float newBottom, int newDir) =>
+    float overlapTop = math.min(z.top, newTop)
+    float overlapBottom = math.max(z.bottom, newBottom)
+    float overlap = math.max(overlapTop - overlapBottom, 0)
+    float smaller = math.min(math.max(z.top - z.bottom, syminfo.mintick), math.max(newTop - newBottom, syminfo.mintick))
+    bool sameSide = z.dir == newDir
+    bool closeMid = math.abs(z.mid - math.avg(newTop, newBottom)) <= srAbsorbAtr * srAtr
+    bool meaningfulOverlap = overlap / smaller >= 0.35
+    sameSide and (closeMid or meaningfulOverlap)
+
+method refreshGeometry(RankedZone z) =>
+    line.set_y1(z.centerLine, z.mid)
+    line.set_y2(z.centerLine, z.mid)
+    line.set_x2(z.centerLine, bar_index + 1)
+    box.set_top(z.bodyBox, z.top)
+    box.set_bottom(z.bodyBox, z.bottom)
+    box.set_right(z.bodyBox, time + srBarMs * 25)
+
+method deleteZone(RankedZone z) =>
+    line.delete(z.centerLine)
+    box.delete(z.bodyBox)
+    box.delete(z.bullBar)
+    box.delete(z.bearBar)
+    if not na(z.eventLabel)
+        label.delete(z.eventLabel)
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Scoring helpers {
+sr_swing_quality(float price, int dir) =>
+    float quality = 0.0
+    if dir == 1
+        float localMax = math.max(high[srPivotSpan - 1], high[srPivotSpan + 1])
+        quality := math.max((price - localMax) / srAtr, 0)
+    else
+        float localMin = math.min(low[srPivotSpan - 1], low[srPivotSpan + 1])
+        quality := math.max((localMin - price) / srAtr, 0)
+    quality
+
+sr_score(float width, float volScore, float trendScore, float swingScore, float mitigation, float touches, int age) =>
+    float sizeNorm = math.min(width / srAtr, 1.0)
+    float volNorm = math.min(volScore / 2.0, 1.0)
+    float swingNorm = math.min(swingScore / 1.5, 1.0)
+    float touchNorm = math.min(touches / 4.0, 1.0)
+    float ageNorm = math.min(age / math.max(450, 1), 1.0)
+
+    float raw = sizeNorm * 20.0 + volNorm * 18.0 + trendScore * 12.0 + swingNorm * 28.0 + touchNorm * 16.0 + 10.0
+    float penalty = mitigation * 22.0 + ageNorm * 10.0
+    math.max(math.min(raw - penalty, 100.0), 0.0)
+
+sr_strengths(int dir, float score, float trendScore, float mitigation) =>
+    float scoreNorm = math.max(math.min(score, 100.0), 0.0)
+    float zoneSide = scoreNorm
+
+    if scoreNorm >= 75
+        zoneSide := 72 + (scoreNorm - 75) * 1.12
+    else if scoreNorm >= 45
+        zoneSide := 48 + (scoreNorm - 45) * 0.75
+    else
+        zoneSide := scoreNorm * 1.05
+
+    zoneSide += trendScore * 6.0
+    zoneSide -= mitigation * 28.0
+    zoneSide := math.max(math.min(zoneSide, 100.0), 0.0)
+
+    float oppositeSide = 5.0 + mitigation * 65.0 + scoreNorm * 0.08
+    oppositeSide := math.max(math.min(oppositeSide, 100.0), 0.0)
+
+    int bull = dir == -1 ? int(zoneSide) : int(oppositeSide)
+    int bear = dir == 1 ? int(zoneSide) : int(oppositeSide)
+    [bull, bear]
+
+var array<float> htfMidsPrev = array.new<float>()
+var float htfGapPrev = 0.0
+f_nearHtf(float p) =>
+    bool r = false
+    if htfGapPrev > 0 and htfMidsPrev.size() > 0
+        for i = 0 to htfMidsPrev.size() - 1
+            if math.abs(htfMidsPrev.get(i) - p) <= htfGapPrev
+                r := true
+    r
+
+sr_zone_text(RankedZone z) =>
+    string txt = ""
+    if z.dir == -1
+        txt := z.mitigation >= 0.75 ? "Mitigated Support" : z.bullStrength >= 70 ? "Strong Support" : z.bullStrength >= 45 ? "Support" : "Weak Support"
+    else
+        txt := z.mitigation >= 0.75 ? "Mitigated Resistance" : z.bearStrength >= 70 ? "Strong Resistance" : z.bearStrength >= 45 ? "Resistance" : "Weak Resistance"
+    txt
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Create zones {
+sr_add_zone(float pivotPrice, int dir, int pivotBar, int pivotTime) =>
+    float half = srZoneAtrWidth * srAtr * 0.5
+    float top = pivotPrice + half
+    float bottom = pivotPrice - half
+    float mid = pivotPrice
+    float width = math.max(top - bottom, syminfo.mintick)
+    float volScore = srVolBase != 0 ? volume[srPivotSpan] / srVolBase : 1.0
+    float trendScore = dir == -1 and pivotPrice > srTrendBase ? 1.0 : dir == 1 and pivotPrice < srTrendBase ? 1.0 : 0.0
+    float swingScore = sr_swing_quality(pivotPrice, dir)
+    float mitigation = 0.0
+    float touches = 0.0
+    int age = bar_index - pivotBar
+    float score = sr_score(width, volScore, trendScore, swingScore, mitigation, touches, age)
+    [bullStrength, bearStrength] = sr_strengths(dir, score, trendScore, mitigation)
+
+    bool absorbed = false
+    bool created = false
+
+    if srZones.size() > 0
+        for i = 0 to srZones.size() - 1
+            RankedZone old = srZones.get(i)
+            if old.overlaps(top, bottom, dir) and not absorbed
+                old.top := math.max(old.top, top)
+                old.bottom := math.min(old.bottom, bottom)
+                old.mid := math.avg(old.top, old.bottom)
+                old.width := math.max(old.top - old.bottom, syminfo.mintick)
+                old.bornBar := math.min(old.bornBar, pivotBar)
+                old.leftTime := math.min(old.leftTime, pivotTime)
+                old.volScore := math.max(old.volScore, volScore)
+                old.trendScore := math.max(old.trendScore, trendScore)
+                old.swingScore := math.max(old.swingScore, swingScore)
+                old.mitigation := 0.0
+                old.touchCount += 1.0
+                old.score := math.max(old.score, score) + 3.0
+                old.bullStrength := math.max(old.bullStrength, bullStrength)
+                old.bearStrength := math.max(old.bearStrength, bearStrength)
+                old.refreshGeometry()
+                srZones.set(i, old)
+                absorbed := true
+
+    if not absorbed
+        color baseColor = dir == -1 ? srSupportColor : srResistanceColor
+        line ln = line.new(pivotBar, mid, bar_index + 1, mid, extend = extend.right, color = color.new(baseColor, 100), width = 1)
+        box bx = box.new(left = pivotTime, right = time + srBarMs * 5, top = top, bottom = bottom, xloc = xloc.bar_time, bgcolor = color.new(baseColor, 78), border_color = color.new(baseColor, 30))
+        float zoneMid = math.avg(top, bottom)
+        box bearBox = box.new(left = pivotTime, right = pivotTime, top = top, bottom = zoneMid, xloc = xloc.bar_time, bgcolor = srResistanceColor, border_color = na)
+        box bullBox = box.new(left = pivotTime, right = pivotTime, top = zoneMid, bottom = bottom, xloc = xloc.bar_time, bgcolor = srSupportColor, border_color = na)
+        srZones.push(RankedZone.new(score, top, bottom, mid, dir, pivotBar, pivotTime, width, mitigation, touches, volScore, trendScore, swingScore, bullStrength, bearStrength, false, ln, bx, bullBox, bearBox, na))
+        created := true
+
+    created
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Add confirmed pivots {
+if not na(srPivotHigh)
+    float sq = sr_swing_quality(srPivotHigh, 1)
+    if sq >= srMinSwingAtr
+        bool createdResistance = sr_add_zone(srPivotHigh, 1, bar_index - srPivotSpan, time[srPivotSpan])
+        srResistanceCreatedAlert := createdResistance
+
+if not na(srPivotLow)
+    float sq = sr_swing_quality(srPivotLow, -1)
+    if sq >= srMinSwingAtr
+        bool createdSupport = sr_add_zone(srPivotLow, -1, bar_index - srPivotSpan, time[srPivotSpan])
+        srSupportCreatedAlert := createdSupport
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Update zones {
+if srZones.size() > 0
+    for i = srZones.size() - 1 to 0
+        RankedZone z = srZones.get(i)
+        int age = bar_index - z.bornBar
+        bool expired = age > 450
+        bool touched = high >= z.bottom and low <= z.top
+        bool brokenSupport = z.dir == -1 and close < z.bottom - srBreakAtr * srAtr
+        bool brokenResistance = z.dir == 1 and close > z.top + srBreakAtr * srAtr
+
+        if touched and not brokenSupport and not brokenResistance
+            bool wasUnderMitigationThreshold = z.mitigation < 0.75
+
+            srSupportTouchAlert := srSupportTouchAlert or z.dir == -1
+            srResistanceTouchAlert := srResistanceTouchAlert or z.dir == 1
+
+            z.touchCount += 0.20
+            float fillDistance = z.dir == -1 ? z.top - low : high - z.bottom
+            z.mitigation := math.min(math.max(fillDistance / math.max(z.width, syminfo.mintick), 0.0), 1.0)
+
+            srSupportMitigatedAlert := srSupportMitigatedAlert or z.dir == -1 and wasUnderMitigationThreshold and z.mitigation >= 0.75
+            srResistanceMitigatedAlert := srResistanceMitigatedAlert or z.dir == 1 and wasUnderMitigationThreshold and z.mitigation >= 0.75
+
+        z.score := sr_score(z.width, z.volScore, z.trendScore, z.swingScore, z.mitigation, z.touchCount, age)
+        [newBull, newBear] = sr_strengths(z.dir, z.score, z.trendScore, z.mitigation)
+        z.bullStrength := newBull
+        z.bearStrength := newBear
+
+        if expired
+            z.deleteZone()
+            srZones.remove(i)
+        else if brokenSupport or brokenResistance
+            z.broken := true
+            srLastBreakSide := brokenResistance ? "Bullish Break" : "Bearish Break"
+            srLastBreakIndex := bar_index
+            srSupportBreakAlert := srSupportBreakAlert or brokenSupport
+            srResistanceBreakAlert := srResistanceBreakAlert or brokenResistance
+
+            line.set_color(z.centerLine, color.new(srBrokenColor, 0))
+            line.set_style(z.centerLine, line.style_dotted)
+            line.set_extend(z.centerLine, extend.none)
+            line.set_x2(z.centerLine, bar_index)
+            box.set_bgcolor(z.bodyBox, color.new(brkColor, 100 - brkFillOpa))
+            box.set_border_color(z.bodyBox, color.new(brkColor, 100 - brkBorderOpa))
+            box.set_border_width(z.bodyBox, 1)
+            box.set_right(z.bodyBox, time)
+            box.set_bgcolor(z.bullBar, color.new(color.gray, 100))
+            box.set_bgcolor(z.bearBar, color.new(color.gray, 100))
+            box.set_text(z.bodyBox, "")
+            box.set_text(z.bullBar, "")
+            box.set_text(z.bearBar, "")
+
+            if brkShow and brkLblOn and srKeepBrokenCount > 0
+                brkLabels.push(label.new(time, math.avg(z.top, z.bottom), "gebrochen " + str.tostring(math.avg(z.top, z.bottom), format.mintick), xloc = xloc.bar_time, style = label.style_label_left, color = color.new(brkColor, 100), textcolor = color.new(brkColor, 0), size = size.small))
+                while brkLabels.size() > srKeepBrokenCount
+                    label.delete(brkLabels.shift())
+            if brkShow and srKeepBrokenCount > 0
+                srBrokenZones.push(z)
+                while srBrokenZones.size() > srKeepBrokenCount
+                    RankedZone oldBroken = srBrokenZones.shift()
+                    oldBroken.deleteZone()
+            else
+                z.deleteZone()
+
+            srZones.remove(i)
+        else
+            z.refreshGeometry()
+            srZones.set(i, z)
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Sort and limit zones {
+srZones.sort(order.descending, sort_field = "score")
+
+if srZones.size() > 0
+    RankedZone leader = srZones.get(0)
+    string leaderKey = str.tostring(leader.leftTime) + "_" + str.tostring(leader.dir)
+    bool newLeader = leaderKey != srPreviousLeaderKey
+
+    srNewTopRankAlert := newLeader
+    srTopSupportAlert := newLeader and leader.dir == -1
+    srTopResistanceAlert := newLeader and leader.dir == 1
+
+    srPreviousLeaderKey := leaderKey
+
+while srZones.size() > srStoredLimit
+    RankedZone removed = srZones.pop()
+    removed.deleteZone()
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ~~ Display zones {
+int srVisibleCount = 0
+float srNearestSupport = na
+float srNearestResistance = na
+
+if srZones.size() > 0
+    for i = 0 to srZones.size() - 1
+        RankedZone z = srZones.get(i)
+        bool pass = z.canDisplay()
+        bool visible = pass and srVisibleCount < srVisibleLimit
+        if visible
+            srVisibleCount += 1
+
+        color baseColor = z.dir == -1 ? srSupportColor : srResistanceColor
+        int left = z.leftTime
+        int right = time + srBarMs * 25
+        int maxBarWidth = int((right - left) * 0.82)
+        int bullWidth = int(maxBarWidth * z.bullStrength / 100)
+        int bearWidth = int(maxBarWidth * z.bearStrength / 100)
+        float middle = math.avg(z.top, z.bottom)
+
+        box.set_bgcolor(z.bodyBox, visible ? color.new(baseColor, 78) : color.new(color.gray, 100))
+        box.set_border_color(z.bodyBox, visible ? color.new(baseColor, 25) : color.new(color.gray, 100))
+        line.set_color(z.centerLine, color.new(baseColor, 100))
+        line.set_width(z.centerLine, 1)
+
+        if visible and srShowStrengthBars
+            box.set_left(z.bearBar, left)
+            box.set_right(z.bearBar, left + bearWidth)
+            box.set_top(z.bearBar, z.top)
+            box.set_bottom(z.bearBar, middle)
+            box.set_bgcolor(z.bearBar, color.new(srResistanceColor, 10))
+            box.set_border_color(z.bearBar, na)
+            box.set_text(z.bearBar, str.tostring(z.bearStrength) + "%")
+            box.set_text_color(z.bearBar, color.white)
+            box.set_text_halign(z.bearBar, text.align_center)
+            box.set_text_valign(z.bearBar, text.align_center)
+            box.set_text_size(z.bearBar, srStrengthTextSize)
+
+            box.set_left(z.bullBar, left)
+            box.set_right(z.bullBar, left + bullWidth)
+            box.set_top(z.bullBar, middle)
+            box.set_bottom(z.bullBar, z.bottom)
+            box.set_bgcolor(z.bullBar, color.new(srSupportColor, 10))
+            box.set_border_color(z.bullBar, na)
+            box.set_text(z.bullBar, str.tostring(z.bullStrength) + "%")
+            box.set_text_color(z.bullBar, color.white)
+            box.set_text_halign(z.bullBar, text.align_center)
+            box.set_text_valign(z.bullBar, text.align_center)
+            box.set_text_size(z.bullBar, srStrengthTextSize)
+
+            box.set_text(z.bodyBox, srShowZoneText and not f_nearHtf(math.avg(z.top, z.bottom)) ? sr_zone_text(z) : "")
+            box.set_text_halign(z.bodyBox, text.align_right)
+            box.set_text_valign(z.bodyBox, text.align_center)
+            box.set_text_color(z.bodyBox, chart.fg_color)
+            box.set_text_size(z.bodyBox, srZoneTextSize)
+        else
+            box.set_bgcolor(z.bullBar, color.new(color.gray, 100))
+            box.set_bgcolor(z.bearBar, color.new(color.gray, 100))
+            box.set_border_color(z.bullBar, color.new(color.gray, 100))
+            box.set_border_color(z.bearBar, color.new(color.gray, 100))
+            box.set_text(z.bullBar, "")
+            box.set_text(z.bearBar, "")
+            box.set_text(z.bodyBox, "")
+
+        if z.dir == -1 and z.mid < close
+            srNearestSupport := na(srNearestSupport) or z.mid > srNearestSupport ? z.mid : srNearestSupport
+        if z.dir == 1 and z.mid > close
+            srNearestResistance := na(srNearestResistance) or z.mid < srNearestResistance ? z.mid : srNearestResistance
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ############################################################################
+// #  HTF S/R-ZONEN PROJEKTION — zeigt z.B. die 15-Minuten-Zonen zusätzlich   #
+// #  auf einem 1-Minuten- oder 3-Minuten-Chart an (eigene, schlanke         #
+// #  Berechnung ohne Zeichenobjekte, damit sie per request.security() über  #
+// #  Timeframe-Grenzen hinweg übertragen werden kann; Pine erlaubt keine    #
+// #  line/box/label-Typen als request.security()-Rückgabewert).             #
+// ############################################################################
+
+htf_quality(float price, int dir, float hAtr) =>
+    float q = 0.0
+    if dir == 1
+        float localMax = math.max(high[srPivotSpan - 1], high[srPivotSpan + 1])
+        q := math.max((price - localMax) / hAtr, 0)
+    else
+        float localMin = math.min(low[srPivotSpan - 1], low[srPivotSpan + 1])
+        q := math.max((localMin - price) / hAtr, 0)
+    q
+
+htf_add_zone(array<float> zTop, array<float> zBot, array<int> zDir, array<float> zScore, array<int> zLeftBar, array<int> zLeftTime, float pivotPrice, int dir, int pivotBar, int pivotTime, float hAtr, float hVolBase, float hTrendBase) =>
+    float half = srZoneAtrWidth * hAtr * 0.5
+    float top = pivotPrice + half
+    float bottom = pivotPrice - half
+    float volScore = hVolBase != 0 ? volume[srPivotSpan] / hVolBase : 1.0
+    float trendScore = dir == -1 and pivotPrice > hTrendBase ? 1.0 : dir == 1 and pivotPrice < hTrendBase ? 1.0 : 0.0
+    float swingScore = htf_quality(pivotPrice, dir, hAtr)
+    int age = bar_index - pivotBar
+    float sizeNorm = math.min((top - bottom) / hAtr, 1.0)
+    float volNorm = math.min(volScore / 2.0, 1.0)
+    float swingNorm = math.min(swingScore / 1.5, 1.0)
+    float ageNorm = math.min(age / math.max(450, 1), 1.0)
+    float score = math.max(math.min(sizeNorm * 20.0 + volNorm * 18.0 + trendScore * 12.0 + swingNorm * 28.0 + 10.0 - ageNorm * 10.0, 100.0), 0.0)
+
+    bool absorbed = false
+    if zTop.size() > 0
+        for i = 0 to zTop.size() - 1
+            if not absorbed and zDir.get(i) == dir
+                float exMid = math.avg(zTop.get(i), zBot.get(i))
+                if math.abs(exMid - pivotPrice) <= srAbsorbAtr * hAtr
+                    zTop.set(i, math.max(zTop.get(i), top))
+                    zBot.set(i, math.min(zBot.get(i), bottom))
+                    zScore.set(i, math.max(zScore.get(i), score) + 3.0)
+                    zLeftTime.set(i, math.min(zLeftTime.get(i), pivotTime))
+                    absorbed := true
+
+    if not absorbed
+        zTop.push(top)
+        zBot.push(bottom)
+        zDir.push(dir)
+        zScore.push(score)
+        zLeftBar.push(pivotBar)
+        zLeftTime.push(pivotTime)
+
+f_htf_zone_engine() =>
+    var array<float> zTop = array.new<float>()
+    var array<float> zBot = array.new<float>()
+    var array<int>   zDir = array.new<int>()
+    var array<float> zScore = array.new<float>()
+    var array<int>   zLeftBar = array.new<int>()
+    var array<int>   zLeftTime = array.new<int>()
+
+    float hAtrRaw = ta.atr(14)
+    float hAtr = na(hAtrRaw) or hAtrRaw == 0 ? syminfo.mintick * 10.0 : hAtrRaw
+    float hVolBase = ta.sma(volume, srVolLen)
+    float hTrendBase = ta.alma(close, srTrendLen, almaOffset, almaSigma)
+
+    htfPh = ta.pivothigh(high, srPivotSpan, srPivotSpan)
+    htfPl = ta.pivotlow(low, srPivotSpan, srPivotSpan)
+
+    if not na(htfPh)
+        float sq = htf_quality(htfPh, 1, hAtr)
+        if sq >= srMinSwingAtr
+            htf_add_zone(zTop, zBot, zDir, zScore, zLeftBar, zLeftTime, htfPh, 1, bar_index - srPivotSpan, time[srPivotSpan], hAtr, hVolBase, hTrendBase)
+
+    if not na(htfPl)
+        float sq = htf_quality(htfPl, -1, hAtr)
+        if sq >= srMinSwingAtr
+            htf_add_zone(zTop, zBot, zDir, zScore, zLeftBar, zLeftTime, htfPl, -1, bar_index - srPivotSpan, time[srPivotSpan], hAtr, hVolBase, hTrendBase)
+
+    if zTop.size() > 0
+        for i = zTop.size() - 1 to 0
+            bool brokenSup = zDir.get(i) == -1 and close < zBot.get(i) - srBreakAtr * hAtr
+            bool brokenRes = zDir.get(i) == 1  and close > zTop.get(i) + srBreakAtr * hAtr
+            bool expired = (bar_index - zLeftBar.get(i)) > 450
+            if brokenSup or brokenRes or expired
+                zTop.remove(i)
+                zBot.remove(i)
+                zDir.remove(i)
+                zScore.remove(i)
+                zLeftBar.remove(i)
+                zLeftTime.remove(i)
+
+    while zTop.size() > srStoredLimit
+        zTop.shift()
+        zBot.shift()
+        zDir.shift()
+        zScore.shift()
+        zLeftBar.shift()
+        zLeftTime.shift()
+
+    [zTop.copy(), zBot.copy(), zDir.copy(), zScore.copy(), zLeftTime.copy()]
+
+[htfZTop, htfZBot, htfZDir, htfZScore, htfZLeftTime] = request.security(syminfo.tickerid, srHtfTimeframe, f_htf_zone_engine(), lookahead = barmerge.lookahead_off)
+
+htfSortedIdx = array.new<int>()
+if htfZTop.size() > 0
+    for i = 0 to htfZTop.size() - 1
+        htfSortedIdx.push(i)
+    if htfSortedIdx.size() >= 2
+        for i = 0 to htfSortedIdx.size() - 2
+            for j = 0 to htfSortedIdx.size() - 2 - i
+                if htfZScore.get(htfSortedIdx.get(j)) < htfZScore.get(htfSortedIdx.get(j + 1))
+                    tmp = htfSortedIdx.get(j)
+                    htfSortedIdx.set(j, htfSortedIdx.get(j + 1))
+                    htfSortedIdx.set(j + 1, tmp)
+
+var array<box> htfBoxes = array.new<box>()
+if htfBoxes.size() > 0
+    for i = 0 to htfBoxes.size() - 1
+        box.delete(htfBoxes.get(i))
+    htfBoxes.clear()
+
+float htfLblGapPx = (ta.highest(high, 200) - ta.lowest(low, 200)) * htfLblGap / 100
+if srShowHtfZones and htfSortedIdx.size() > 0
+    int htfShown = math.min(htfSortedIdx.size(), srHtfVisibleLimit)
+    array<float> htfLblMids = array.new<float>()
+    htfMidsPrev.clear()
+    htfGapPrev := htfLblGapPx
+    for k = 0 to htfShown - 1
+        idx = htfSortedIdx.get(k)
+        float htfTop = htfZTop.get(idx)
+        float htfBot = htfZBot.get(idx)
+        int htfDir = htfZDir.get(idx)
+        color htfCol = htfDir == -1 ? srSupportColor : srResistanceColor
+        string htfLbl = (htfDir == -1 ? "HTF Support (" : "HTF Resistance (") + srHtfTimeframe + ")"
+        float htfMidB = math.avg(htfTop, htfBot)
+        bool htfLblOk = true
+        if htfLblGapPx > 0 and htfLblMids.size() > 0
+            for q = 0 to htfLblMids.size() - 1
+                if math.abs(htfLblMids.get(q) - htfMidB) <= htfLblGapPx
+                    htfLblOk := false
+        if htfLblOk
+            htfLblMids.push(htfMidB)
+        htfMidsPrev.push(htfMidB)
+        int htfLeftTime = htfZLeftTime.get(idx)
+        box htfBx = box.new(left = htfLeftTime, right = time + srBarMs * 25, top = htfTop, bottom = htfBot, xloc = xloc.bar_time, bgcolor = color.new(htfCol, 82), border_color = color.new(htfCol, 25), text = htfLblOk ? htfLbl : "", text_color = chart.fg_color, text_size = srHtfTextSize, text_halign = text.align_right, text_valign = text.align_center, text_wrap = text.wrap_auto)
+        htfBoxes.push(htfBx)
+
+// V6.1: Die Box-Beschriftung steht nur am rechten Rand und verschwindet beim
+// Zurueckscrollen. Deshalb wird "HTF Resistance (30)" / "HTF Support (30)"
+// zusaetzlich alle 60 Kerzen in die Zone geschrieben (V6.4: Groesse normal, volle Farbe) (max. 12 je Zone,
+// im 1-Min-Chart = die letzten 12 Stunden). Die Positionen rasten auf volle
+// 60-Kerzen-Schritte ein, damit der Text nicht mit jeder Kerze mitwandert.
+// Nur auf der letzten Kerze gezeichnet (spart Rechenzeit und Label-Budget).
+HTF_TXT_EVERY_BARS = 120   // V7.0: alle 120 Kerzen (1-Min-Chart = alle 2 Stunden)
+HTF_TXT_MAX_PER_ZONE = 12
+var array<label> htfTxtLabels = array.new<label>()
+if barstate.islast or barstate.islastconfirmedhistory
+    if htfTxtLabels.size() > 0
+        for i = 0 to htfTxtLabels.size() - 1
+            label.delete(htfTxtLabels.get(i))
+        htfTxtLabels.clear()
+    if srShowHtfZones and htfSortedIdx.size() > 0
+        int stepMs = srBarMs * HTF_TXT_EVERY_BARS
+        int t0 = time - time % stepMs
+        int htfShownTxt = math.min(htfSortedIdx.size(), srHtfVisibleLimit)
+        array<float> htfTxtMids = array.new<float>()
+        for k = 0 to htfShownTxt - 1
+            idxT = htfSortedIdx.get(k)
+            float tTop = htfZTop.get(idxT)
+            float tBot = htfZBot.get(idxT)
+            bool tOk = true
+            if htfLblGapPx > 0 and htfTxtMids.size() > 0
+                for q = 0 to htfTxtMids.size() - 1
+                    if math.abs(htfTxtMids.get(q) - math.avg(tTop, tBot)) <= htfLblGapPx
+                        tOk := false
+            if not tOk
+                continue
+            htfTxtMids.push(math.avg(tTop, tBot))
+            int tDir = htfZDir.get(idxT)
+            int tLeft = htfZLeftTime.get(idxT)
+            string tTxt = (tDir == -1 ? "HTF Support (" : "HTF Resistance (") + srHtfTimeframe + ")"
+            // V7.2: auch der juengste 2-Std-Schritt (z.B. 16:00) wird beschriftet -
+            // ausser er liegt weniger als 30 Kerzen zurueck (sonst Ueberlappung mit
+            // der grossen Beschriftung am rechten Zonenrand).
+            for n = 0 to HTF_TXT_MAX_PER_ZONE - 1
+                int tx = t0 - n * stepMs
+                if tx < tLeft
+                    break
+                if n == 0 and time - tx < srBarMs * 30
+                    continue
+                htfTxtLabels.push(label.new(tx, math.avg(tTop, tBot), tTxt, xloc = xloc.bar_time, style = label.style_none, textcolor = chart.fg_color, size = size.large))   // V7.0: groß
+
+// V6.2: Dashboard-Zeile "HTF-Zone" - steht der Kurs in einer sichtbaren HTF-Zone?
+// In Resistance = rot, in Support = gruen. Sonst grau mit Abstand zur naechsten
+// Resistance darueber (+) und zum naechsten Support darunter (−) in USD.
+// Die Zeile wird hier (nach der HTF-Berechnung) in die Dashboard-Tabelle geschrieben.
+if barstate.islast or barstate.islastconfirmedhistory
+    string zoneTxt = ""
+    color zoneCol = dashNeutral
+    float resDist = na
+    float supDist = na
+    if htfSortedIdx.size() > 0
+        int nZ = math.min(htfSortedIdx.size(), srHtfVisibleLimit)
+        for k = 0 to nZ - 1
+            idxZ = htfSortedIdx.get(k)
+            float zT = htfZTop.get(idxZ)
+            float zB = htfZBot.get(idxZ)
+            int zD = htfZDir.get(idxZ)
+            if zoneTxt == "" and close >= zB and close <= zT
+                zoneTxt := (zD == -1 ? "in Support (" : "in Resistance (") + srHtfTimeframe + ")"
+                zoneCol := zD == -1 ? buySignalColor : sellSignalColor
+            if zB > close
+                resDist := na(resDist) ? zB - close : math.min(resDist, zB - close)
+            if zT < close
+                supDist := na(supDist) ? close - zT : math.min(supDist, close - zT)
+    if zoneTxt == ""
+        string resTxt = na(resDist) ? "Res. –" : "Res. +" + str.tostring(resDist, "#.0") + " $"
+        string supTxt = na(supDist) ? "Sup. –" : "Sup. −" + str.tostring(supDist, "#.0") + " $"
+        zoneTxt := resTxt + " · " + supTxt
+    f_dashRow(10, "HTF-Zone", zoneTxt, zoneCol)
+    if lbOn or swOn
+        f_dashRow(12, "Filter", lbBlocked ? "Pause nach Verlusten" : swBlocked ? "Seitwärts (" + str.tostring(swRange, "#.0") + " $)" : "frei (Spanne " + str.tostring(swRange, "#.0") + " $)", lbBlocked or swBlocked ? color.new(color.orange, 0) : dashNeutral)
+    if exit4Mode
+        f_dashRow(11, "Ausgänge", "Stop " + str.tostring(e4CntStop) + " · BE " + str.tostring(e4CntBE) + " · TP1 " + str.tostring(e4Cnt1) + " · TP2 " + str.tostring(e4Cnt2) + " · TP3 " + str.tostring(e4Cnt3), dashNeutral)
+
+// V6.3: Handy-Alarm "Zonen-Beruehrung" - sobald eine geschlossene Kerze in eine
+// sichtbare HTF-Zone (Resistance ODER Support) hineinlaeuft. Einmal pro Eintritt:
+// solange der Kurs in der Zone bleibt, kein weiterer Alarm; erst nach Verlassen
+// und erneutem Eintritt wieder. Zusaetzlich max. 1 Alarm pro Zone alle 10 Minuten.
+// Jede Zone wird ueber Richtung + Mittelposition wiedererkannt (wie Zonen-Reversal).
+// Immer aktiv (kein Schalter, damit sich die Einstellungs-IDs nicht verschieben).
+ZT_COOLDOWN_MIN = 10
+ZT_MAX_TRACKED  = 60
+var array<float> ztMid    = array.new<float>()
+var array<int>   ztDir    = array.new<int>()
+var array<bool>  ztInside = array.new<bool>()
+var array<int>   ztLastT  = array.new<int>()
+
+if barClosed and htfSortedIdx.size() > 0
+    int nT = math.min(htfSortedIdx.size(), srHtfVisibleLimit)
+    for k = 0 to nT - 1
+        idxZt = htfSortedIdx.get(k)
+        float aT = htfZTop.get(idxZt)
+        float aB = htfZBot.get(idxZt)
+        int aD = htfZDir.get(idxZt)
+        float aM = math.avg(aT, aB)
+        bool touching = high >= aB and low <= aT
+        int rec = -1
+        if ztMid.size() > 0
+            for i = 0 to ztMid.size() - 1
+                if ztDir.get(i) == aD and math.abs(ztMid.get(i) - aM) <= srAbsorbAtr * srAtr
+                    rec := i
+        if rec < 0
+            ztMid.push(aM)
+            ztDir.push(aD)
+            ztInside.push(false)
+            ztLastT.push(0)
+            rec := ztMid.size() - 1
+        else
+            ztMid.set(rec, aM)
+        bool wasInside = ztInside.get(rec)
+        int lastT = ztLastT.get(rec)
+        if pushZoneTouch and touching and not wasInside and (lastT == 0 or time - lastT >= ZT_COOLDOWN_MIN * 60 * 1000)
+            ztLastT.set(rec, time)
+            string zName = (aD == -1 ? "HTF-Support (" : "HTF-Resistance (") + srHtfTimeframe + ")"
+            string fz = tdShortOnly ? "Short suchen" : tdLongOnly ? "Long suchen" : "gemischt → abwarten"
+            string l1 = (aD == -1 ? "🟢" : "🔴") + " Zone berührt: " + zName + " · " + syminfo.ticker + " " + f_tfText()
+            string l2 = "Zone " + str.tostring(aB, format.mintick) + "–" + str.tostring(aT, format.mintick) + " · Preis " + str.tostring(close, format.mintick)
+            string l3 = "VWAP " + (vwapIsGreen ? "grün (Long-Bias)" : "rot (Short-Bias)") + " · Fazit " + fz
+            alert(l1 + "\n" + l2 + "\n" + l3, alert.freq_once_per_bar_close)
+        ztInside.set(rec, touching)
+    while ztMid.size() > ZT_MAX_TRACKED
+        ztMid.shift()
+        ztDir.shift()
+        ztInside.shift()
+        ztLastT.shift()
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ============================================================================
+// --- ZONEN-REVERSAL (an die sichtbare HTF-Zone gebunden) ---
+// Nutzt NICHT mehr die kleinen lokalen Zonen dieses Timeframes, sondern die
+// grosse, oben eingezeichnete "HTF Support/Resistance"-Box. Jede HTF-Zone
+// wird ueber ihre Mittelposition wiedererkannt (bleibt stabil, auch wenn sich
+// die Zone durch neue Pivots leicht verschiebt) und hat ihren eigenen
+// Signal-Zaehler (siehe Einstellung "Max. Signale pro Zone").
+// ============================================================================
+var array<float> htfFireMid   = array.new<float>()
+var array<int>   htfFireDir   = array.new<int>()
+var array<int>   htfFireCount = array.new<int>()
+// V8.0: Sperre je Zone - nach einem Signal erst wieder, wenn der Kurs die Zone verlassen hat
+var array<bool>  htfFireLock  = array.new<bool>()
+
+f_htfFindOrCreate(int dir, float mid) =>
+    float tol = srAbsorbAtr * srAtr
+    int foundIdx = -1
+    if htfFireMid.size() > 0
+        for i = 0 to htfFireMid.size() - 1
+            if htfFireDir.get(i) == dir and math.abs(htfFireMid.get(i) - mid) <= tol
+                foundIdx := i
+    if foundIdx < 0
+        htfFireMid.push(mid)
+        htfFireDir.push(dir)
+        htfFireCount.push(0)
+        htfFireLock.push(false)
+        foundIdx := htfFireMid.size() - 1
+    else
+        htfFireMid.set(foundIdx, mid)
+    foundIdx
+
+if useZoneReversal and srShowHtfZones and htfSortedIdx.size() > 0
+    int htfShownForReversal = math.min(htfSortedIdx.size(), srHtfVisibleLimit)
+    for kr = 0 to htfShownForReversal - 1
+        idxR = htfSortedIdx.get(kr)
+        float hTop = htfZTop.get(idxR)
+        float hBot = htfZBot.get(idxR)
+        int hDir = htfZDir.get(idxR)
+        float hMid = math.avg(hTop, hBot)
+        bool htfTouch = high >= hBot and low <= hTop
+        bool htfBreak = hDir == -1 ? close < hBot : close > hTop
+        bool htfEvent = barClosed and ((zoneReversalTrigger == "Docht oder Kerze" and (htfTouch or htfBreak)) or (zoneReversalTrigger == "Nur Docht (Beruehrung)" and htfTouch and not htfBreak) or (zoneReversalTrigger == "Nur Kerzenkoerper (Durchbruch)" and htfBreak))
+        // V8.0: Kerze beruehrt die Zone nicht mehr -> Zone verlassen -> Sperre aufheben
+        if barClosed and not htfTouch and htfFireMid.size() > 0
+            for q = 0 to htfFireMid.size() - 1
+                if htfFireDir.get(q) == hDir and math.abs(htfFireMid.get(q) - hMid) <= srAbsorbAtr * srAtr
+                    htfFireLock.set(q, false)
+        if htfEvent
+            int fIdx = f_htfFindOrCreate(hDir, hMid)
+            if htfFireCount.get(fIdx) < zoneReversalMaxSignals and not htfFireLock.get(fIdx)
+                if hDir == -1
+                    awaitingBuyReversal := true
+                    armedBuyZoneMid := hMid
+                    zoneReversalArmBarBuy := bar_index
+                else
+                    awaitingSellReversal := true
+                    armedSellZoneMid := hMid
+                    zoneReversalArmBarSell := bar_index
+
+// Verschwindet die Zone, die gerade eine Erzwingung "wach haelt" (weil sie im
+// HTF-Chart gebrochen wurde oder ausgelaufen ist), wird die Wartebereitschaft
+// sofort gelöscht -- auch bei "Docht oder Kerze". Kein verspaetetes Signal
+// mehr von einer Zone, die auf dem Chart gar nicht mehr existiert.
+f_htfZoneStillExists(int dir, float mid) =>
+    bool found = false
+    if htfZTop.size() > 0
+        for i = 0 to htfZTop.size() - 1
+            if htfZDir.get(i) == dir and math.abs(math.avg(htfZTop.get(i), htfZBot.get(i)) - mid) <= srAbsorbAtr * srAtr
+                found := true
+    found
+
+if useZoneReversal
+    if awaitingBuyReversal and not na(zoneReversalArmBarBuy) and (bar_index - zoneReversalArmBarBuy) > zoneReversalMaxBars
+        awaitingBuyReversal := false
+    if awaitingSellReversal and not na(zoneReversalArmBarSell) and (bar_index - zoneReversalArmBarSell) > zoneReversalMaxBars
+        awaitingSellReversal := false
+    if awaitingBuyReversal and not f_htfZoneStillExists(-1, armedBuyZoneMid)
+        awaitingBuyReversal := false
+    if awaitingSellReversal and not f_htfZoneStillExists(1, armedSellZoneMid)
+        awaitingSellReversal := false
+
+bool anyRawLongTrigger  = rawA or rawB or rawC or rawAAA or scalpCrossUp   or triUp
+bool anyRawShortTrigger = rawA or rawB or rawC or rawAAA or scalpCrossDown or triDown
+
+forceBuyReversal  = useZoneReversal and awaitingBuyReversal  and anyRawLongTrigger  and f_ready(lastTimeZoneReversal, cdZoneReversal)
+forceSellReversal = useZoneReversal and awaitingSellReversal and anyRawShortTrigger and f_ready(lastTimeZoneReversal, cdZoneReversal)
+
+if forceBuyReversal
+    lastTimeZoneReversal := time
+    awaitingBuyReversal := false
+    int creditIdxB = f_htfFindOrCreate(-1, armedBuyZoneMid)
+    htfFireCount.set(creditIdxB, htfFireCount.get(creditIdxB) + 1)
+    htfFireLock.set(creditIdxB, true)
+    lastFiredName := "Zonen-Reversal"
+    lastFiredLong := true
+    lastFiredBarTime := time
+    lastFiredCooldownMin := cdZoneReversal
+    hasFired := true
+if forceSellReversal
+    lastTimeZoneReversal := time
+    awaitingSellReversal := false
+    int creditIdxS = f_htfFindOrCreate(1, armedSellZoneMid)
+    htfFireCount.set(creditIdxS, htfFireCount.get(creditIdxS) + 1)
+    htfFireLock.set(creditIdxS, true)
+    lastFiredName := "Zonen-Reversal"
+    lastFiredLong := false
+    lastFiredBarTime := time
+    lastFiredCooldownMin := cdZoneReversal
+    hasFired := true
+
+// Zonen-Reversal-Labels werden hier (statt ueber f_signalLabel) selbst gezeichnet
+// und zusammen mit ihrer Zone (Richtung + Mittelposition) gespeichert. Existiert
+// die Zone nicht mehr, verschwinden auch ihre Signale vom Chart.
+var array<label> zrLabels  = array.new<label>()
+var array<int>   zrLblDir  = array.new<int>()
+var array<float> zrLblMid  = array.new<float>()
+
+// V7.9: Preis fuer ein Label in Etage "tier" (0 = direkt an der Kerze)
+f_tierPrice(bool isSell, int tier) =>
+    isSell ? high + tier * labelTierAtr * atr : low - tier * labelTierAtr * atr
+
+zrLabelSize = f_getTextSize(sizeZoneReversal)
+// "HTF-Support 4312.02–4317.46" fuer die Zone mit dieser Richtung/Mitte
+f_htfZoneText(int dir, float mid) =>
+    string txt = dir == -1 ? "HTF-Support" : "HTF-Resistance"
+    if htfZTop.size() > 0
+        for i = 0 to htfZTop.size() - 1
+            if htfZDir.get(i) == dir and math.abs(math.avg(htfZTop.get(i), htfZBot.get(i)) - mid) <= srAbsorbAtr * srAtr
+                txt := txt + " " + str.tostring(htfZBot.get(i), format.mintick) + "–" + str.tostring(htfZTop.get(i), format.mintick)
+                break
+    txt
+
+if useZoneReversal and forceBuyReversal
+    zrLabels.push(label.new(bar_index, f_tierPrice(false, 1), "KAUF (Zone-Reversal)", xloc=xloc.bar_index, yloc=yloc.price, color=f_buyLabelColor(), style=label.style_label_up, textcolor=color.white, size=zrLabelSize))
+    zrLblDir.push(-1)
+    zrLblMid.push(armedBuyZoneMid)
+    if pushZone
+        f_pushAlert(true, "Zone-Reversal", f_htfZoneText(-1, armedBuyZoneMid))
+if useZoneReversal and forceSellReversal
+    zrLabels.push(label.new(bar_index, f_tierPrice(true, 1), "VERKAUF (Zone-Reversal)", xloc=xloc.bar_index, yloc=yloc.price, color=f_sellLabelColor(), style=label.style_label_down, textcolor=color.white, size=zrLabelSize))
+    zrLblDir.push(1)
+    zrLblMid.push(armedSellZoneMid)
+    if pushZone
+        f_pushAlert(false, "Zone-Reversal", f_htfZoneText(1, armedSellZoneMid))
+
+// V6.1: Zonen-Reversal-Labels zaehlen NICHT mehr zum Limit "Max. Signale im
+// Chart" (das kuerzt nur noch Scalp/A+++). Eigene Obergrenze: die letzten 50.
+ZR_MAX_LABELS = 50
+while zrLabels.size() > ZR_MAX_LABELS
+    label.delete(zrLabels.shift())
+    zrLblDir.shift()
+    zrLblMid.shift()
+
+if hideDeadZoneSignals and zrLabels.size() > 0
+    for i = zrLabels.size() - 1 to 0
+        if not f_htfZoneStillExists(zrLblDir.get(i), zrLblMid.get(i))
+            label.delete(zrLabels.get(i))
+            zrLabels.remove(i)
+            zrLblDir.remove(i)
+            zrLblMid.remove(i)
+
+// ============================================================================
+// --- V7.4: ZONEN-BESTAETIGUNG (Playbook 7e) ---
+// Start: Beruehrung einer sichtbaren HTF-Zone. Danach innerhalb des Zeitfensters
+// warten, bis alle 4 Bestaetigungen GLEICHZEITIG erfuellt sind (Reihenfolge egal):
+// Short: EMA21<EMA100, Kurs<VWAP, EMA100<EMA200, EMA9<EMA21 (Long gespiegelt).
+// Signal auf der Kerze, auf der die letzte Bedingung erfuellt wird; einmal pro
+// Beruehrung. Schluss jenseits der Zone oder Ablauf des Fensters = verfallen.
+// ============================================================================
+var bool  zcArmS = false
+var bool zcEarlyS = false
+var bool zcEarlyL = false
+var bool  zcArmL = false
+var int   zcStartS = 0
+var int   zcStartL = 0
+var float zcTopS = na
+var float zcBotS = na
+var float zcTopL = na
+var float zcBotL = na
+var int   zcLastFireS = 0
+var int   zcLastFireL = 0
+int zcWinMs = zcWindowMin * 60 * 1000
+
+if barClosed and htfSortedIdx.size() > 0
+    int nZc = math.min(htfSortedIdx.size(), srHtfVisibleLimit)
+    for k = 0 to nZc - 1
+        idxZc = htfSortedIdx.get(k)
+        float cT = htfZTop.get(idxZc)
+        float cB = htfZBot.get(idxZc)
+        int cD = htfZDir.get(idxZc)
+        if high >= cB and low <= cT
+            if cD == 1 and (zcLastFireS == 0 or time - zcLastFireS > zcWinMs)
+                zcArmS := true
+                zcEarlyS := false
+                zcStartS := time
+                zcTopS := cT
+                zcBotS := cB
+            if cD == -1 and (zcLastFireL == 0 or time - zcLastFireL > zcWinMs)
+                zcArmL := true
+                zcEarlyL := false
+                zcStartL := time
+                zcTopL := cT
+                zcBotL := cB
+
+// V7.5: Rueckwirkender Start. Eine HTF-Zone wird erst ca. 5 HTF-Kerzen nach ihrem
+// Hoch/Tief erkannt (Pivot-Bestaetigung) - der Abpraller selbst kann also live
+// nicht als Beruehrung erkannt werden. Taucht eine Zone NEU auf oder wird sie
+// VERGROESSERT und lag das hoechste Hoch (bzw. tiefste Tief) der letzten
+// "Zeitfenster"-Minuten in dieser Zone, startet die Zonen-Bestaetigung
+// rueckwirkend ab diesem Hoch/Tief. Kein Blick in die Zukunft - das Signal
+// kommt nur spaeter (fruehestens bei Bestaetigung der Zone).
+int   zcLookN = math.max(1, math.min(int(zcWindowMin * 60 / timeframe.in_seconds(timeframe.period)), 999))
+float zcHH = ta.highest(high, zcLookN)
+int   zcHHOff = -ta.highestbars(high, zcLookN)
+float zcLL = ta.lowest(low, zcLookN)
+int   zcLLOff = -ta.lowestbars(low, zcLookN)
+var array<float> zcPrevTop = array.new<float>()
+var array<float> zcPrevBot = array.new<float>()
+var array<int>   zcPrevDir = array.new<int>()
+
+if barClosed
+    array<float> curTop = array.new<float>()
+    array<float> curBot = array.new<float>()
+    array<int>   curDir = array.new<int>()
+    if htfSortedIdx.size() > 0
+        int nNew = math.min(htfSortedIdx.size(), srHtfVisibleLimit)
+        for k = 0 to nNew - 1
+            idxN = htfSortedIdx.get(k)
+            curTop.push(htfZTop.get(idxN))
+            curBot.push(htfZBot.get(idxN))
+            curDir.push(htfZDir.get(idxN))
+    if zcPrevTop.size() > 0 and curTop.size() > 0
+        float tolZ = syminfo.mintick * 2
+        for k = 0 to curTop.size() - 1
+            float nT = curTop.get(k)
+            float nB = curBot.get(k)
+            int   nD = curDir.get(k)
+            bool seen = false
+            for j = 0 to zcPrevTop.size() - 1
+                if zcPrevDir.get(j) == nD and math.abs(zcPrevTop.get(j) - nT) <= tolZ and math.abs(zcPrevBot.get(j) - nB) <= tolZ
+                    seen := true
+            if not seen
+                // neue oder veraenderte Zone
+                if nD == 1 and not zcArmS and zcHH >= nB and close <= nT
+                    int tHi = time[zcHHOff]
+                    if zcLastFireS == 0 or tHi - zcLastFireS > zcWinMs
+                        zcArmS := true
+                        zcEarlyS := false
+                        zcStartS := tHi
+                        zcTopS := nT
+                        zcBotS := nB
+                if nD == -1 and not zcArmL and zcLL <= nT and close >= nB
+                    int tLo = time[zcLLOff]
+                    if zcLastFireL == 0 or tLo - zcLastFireL > zcWinMs
+                        zcArmL := true
+                        zcEarlyL := false
+                        zcStartL := tLo
+                        zcTopL := nT
+                        zcBotL := nB
+    zcPrevTop := curTop
+    zcPrevBot := curBot
+    zcPrevDir := curDir
+
+// V7.6: Frueherkennung eines Abprallers auf dem HTF-Zeitrahmen (30 Min):
+// Pivot mit 5 Kerzen links und nur 2 bzw. 3 Kerzen rechts (statt 5). Zone =
+// Pivot +/- halbe Zonenbreite wie bei den HTF-Zonen. Start rueckwirkend ab dem
+// Pivot. Signale daraus werden als "früh" gekennzeichnet.
+int zcEarlyR = str.startswith(zcDetectMode, "Früh") ? 2 : str.startswith(zcDetectMode, "Mittel") ? 3 : 0
+f_zcEarly(simple int r) =>
+    [ta.pivothigh(high, 5, r), ta.pivotlow(low, 5, r), time[r], ta.atr(14)]
+[zcEPH, zcEPL, zcETime, zcEAtr] = request.security(syminfo.tickerid, srHtfTimeframe, f_zcEarly(math.max(zcEarlyR, 1)), lookahead = barmerge.lookahead_off)
+var int zcLastEarlyH = 0
+var int zcLastEarlyL = 0
+if barClosed and zcEarlyR > 0 and not na(zcEAtr)
+    float eHalf = srZoneAtrWidth * zcEAtr * 0.5
+    if not na(zcEPH) and zcETime != zcLastEarlyH
+        zcLastEarlyH := zcETime
+        if not zcArmS and close <= zcEPH + eHalf and time - zcETime <= zcWinMs and (zcLastFireS == 0 or zcETime - zcLastFireS > zcWinMs)
+            zcArmS := true
+            zcEarlyS := true
+            zcStartS := zcETime
+            zcTopS := zcEPH + eHalf
+            zcBotS := zcEPH - eHalf
+    if not na(zcEPL) and zcETime != zcLastEarlyL
+        zcLastEarlyL := zcETime
+        if not zcArmL and close >= zcEPL - eHalf and time - zcETime <= zcWinMs and (zcLastFireL == 0 or zcETime - zcLastFireL > zcWinMs)
+            zcArmL := true
+            zcEarlyL := true
+            zcStartL := zcETime
+            zcTopL := zcEPL + eHalf
+            zcBotL := zcEPL - eHalf
+
+// Verfall: Zeitfenster abgelaufen oder Schluss jenseits der Zone
+if zcArmS and (time - zcStartS > zcWinMs or close > zcTopS)
+    zcArmS := false
+if zcArmL and (time - zcStartL > zcWinMs or close < zcBotL)
+    zcArmL := false
+
+bool zcCondS = ema21 < ema100 and close < vwapV and ema100 < ema200 and ema9 < ema21
+bool zcCondL = ema21 > ema100 and close > vwapV and ema100 > ema200 and ema9 > ema21
+bool zcFireS = barClosed and zcArmS and zcCondS
+bool zcFireL = barClosed and zcArmL and zcCondL
+
+var array<label> zcLabels = array.new<label>()
+if zcFireS
+    zcArmS := false
+    zcLastFireS := time
+    f_dropScalpThisBar()
+    if showZC
+        zcLabels.push(label.new(bar_index, f_tierPrice(true, 2), zcEarlyS ? "VERKAUF (Zonen-Bestätigung früh)" : "VERKAUF (Zonen-Bestätigung)", xloc=xloc.bar_index, yloc=yloc.price, color=f_sellLabelColor(), style=label.style_label_down, textcolor=color.white, size=size.large))
+    if pushZC
+        alert("🔴 VERKAUF (Zonen-Bestätigung" + (zcEarlyS ? " früh" : "") + ") · " + syminfo.ticker + " " + f_tfText() + "\nPreis " + str.tostring(close, format.mintick) + " · HTF-Resistance " + str.tostring(zcBotS, format.mintick) + "–" + str.tostring(zcTopS, format.mintick) + "\nRotes Dreieck ✓ · VWAP rot ✓ · 100/200 rot ✓ · Scalp ✓", alert.freq_once_per_bar_close)
+if zcFireL
+    zcArmL := false
+    zcLastFireL := time
+    f_dropScalpThisBar()
+    if showZC
+        zcLabels.push(label.new(bar_index, f_tierPrice(false, 2), zcEarlyL ? "KAUF (Zonen-Bestätigung früh)" : "KAUF (Zonen-Bestätigung)", xloc=xloc.bar_index, yloc=yloc.price, color=f_buyLabelColor(), style=label.style_label_up, textcolor=color.white, size=size.large))
+    if pushZC
+        alert("🟢 KAUF (Zonen-Bestätigung" + (zcEarlyL ? " früh" : "") + ") · " + syminfo.ticker + " " + f_tfText() + "\nPreis " + str.tostring(close, format.mintick) + " · HTF-Support " + str.tostring(zcBotL, format.mintick) + "–" + str.tostring(zcTopL, format.mintick) + "\nGrünes Dreieck ✓ · VWAP grün ✓ · 100/200 grün ✓ · Scalp ✓", alert.freq_once_per_bar_close)
+while zcLabels.size() > 50
+    label.delete(zcLabels.shift())
+
+// ============================================================================
+// --- V7.8: TREND BESTAETIGT (ohne Zonen-Abpraller) ---
+// Signal auf der Kerze, auf der alle 4 Bedingungen (zcCondS / zcCondL, siehe
+// Zonen-Bestaetigung) von "nicht erfuellt" auf "erfuellt" wechseln. Gleiche
+// Richtung erst wieder nach tcGapMin Minuten.
+// ============================================================================
+var int tcLastS = 0
+var int tcLastL = 0
+bool tcFireS = barClosed and zcCondS and not zcCondS[1] and (tcLastS == 0 or time - tcLastS >= tcGapMin * 60 * 1000)
+bool tcFireL = barClosed and zcCondL and not zcCondL[1] and (tcLastL == 0 or time - tcLastL >= tcGapMin * 60 * 1000)
+var array<label> tcLabels = array.new<label>()
+if tcFireS
+    tcLastS := time
+    if showTC
+        tcLabels.push(label.new(bar_index, f_tierPrice(true, 3), "VERKAUF (Trend bestätigt)", xloc=xloc.bar_index, yloc=yloc.price, color=f_sellLabelColor(), style=label.style_label_down, textcolor=color.white, size=size.large))
+    if pushTC
+        alert("🔴 VERKAUF (Trend bestätigt) · " + syminfo.ticker + " " + f_tfText() + "\nPreis " + str.tostring(close, format.mintick) + " · VWAP " + str.tostring(vwapV, format.mintick) + "\nRotes Dreieck ✓ · VWAP rot ✓ · 100/200 rot ✓ · Scalp ✓" + (inSession ? "" : " · außerhalb Session"), alert.freq_once_per_bar_close)
+if tcFireL
+    tcLastL := time
+    if showTC
+        tcLabels.push(label.new(bar_index, f_tierPrice(false, 3), "KAUF (Trend bestätigt)", xloc=xloc.bar_index, yloc=yloc.price, color=f_buyLabelColor(), style=label.style_label_up, textcolor=color.white, size=size.large))
+    if pushTC
+        alert("🟢 KAUF (Trend bestätigt) · " + syminfo.ticker + " " + f_tfText() + "\nPreis " + str.tostring(close, format.mintick) + " · VWAP " + str.tostring(vwapV, format.mintick) + "\nGrünes Dreieck ✓ · VWAP grün ✓ · 100/200 grün ✓ · Scalp ✓" + (inSession ? "" : " · außerhalb Session"), alert.freq_once_per_bar_close)
+while tcLabels.size() > 50
+    label.delete(tcLabels.shift())
+
+// ============================================================================
+// --- V8.3: VOLL-SIGNAL (Scalp mit bestaetigtem Trend) ---
+// Gilt das rote Dreieck (21 < 100), der Kurs unter dem VWAP und 100 < 200 schon,
+// wird der NAECHSTE Scalp-Verkauf zusaetzlich als "VERKAUF (Voll)" markiert.
+// Long gespiegelt. Eigenes Label in Etage 4 (ueber allen anderen Signalen),
+// eigener An/Aus-Schalter fuer Anzeige und Alarm. Kein Trade, nur Signal.
+// Am Ende angefuegt, damit die bestehenden Eingaben ihre Reihenfolge behalten.
+// ============================================================================
+groupVoll = "Zusatz-Signal: Voll (Scalp + Trend)"
+showVoll  = input.bool(true, "„Voll“-Signal anzeigen", group=groupVoll, tooltip="Zeigt zusätzlich „VERKAUF (Voll)“ / „KAUF (Voll)“, wenn ein Scalp-Signal kommt, während rotes/grünes Dreieck, VWAP und EMA 100/200 schon in dieselbe Richtung zeigen. Das Label steht über bzw. unter dem normalen Scalp-Label.")
+pushVoll  = input.bool(true, "„Voll“-Alarm", group=groupPush, tooltip="Eigene Push-Nachricht bei KAUF/VERKAUF (Voll). Braucht einen Alarm auf diese Strategie mit „alert()-Funktionsaufrufe“.")
+vollTier  = input.int(4, "Etage des Voll-Labels", minval=1, maxval=8, group=groupVoll, tooltip="Wie viele Etagen (Label-Abstand je Etage siehe Dashboard & Optik) das Voll-Label von der Kerze entfernt steht. 4 = über allen anderen Signalen.")
+vollRearm = input.int(45, "Voll: erneut zulassen nach … Minuten (0 = nur einmal pro Trendphase)", minval=0, maxval=1440, group=groupVoll, tooltip="V10.7: Bisher kam Voll nur EINMAL pro Trendphase (gesperrt, bis Dreieck, VWAP oder 100/200 einmal wegfällt). Mit diesem Wert darf in derselben Richtung nach so vielen Minuten wieder ein Voll-Signal kommen, auch wenn die Trendphase weiterläuft. 0 = wie V10.6. Wirkt auf Signal, Alarm und Einstieg (Premium: Voll mit Zonen-Kontext).")
+vollGap = input.int(45, "Voll: Mindestabstand in derselben Richtung (Minuten, 0 = aus)", minval=0, maxval=1440, group=groupVoll, tooltip="V10.7: Höchstens ein Voll-Signal je Richtung innerhalb dieser Zeit, z.B. 60 = höchstens eins pro Stunde. 0 = aus.")
+pushPremEntry = input.bool(true, "Premium: Trade eröffnet", group=groupPush, tooltip="Push-Nachricht, wenn der Premium-Modus einen Trade eröffnet (Richtung, Setup, Stop, Trailing). Braucht einen Alarm auf diese Strategie mit „alert()-Funktionsaufrufe“. Standard aus.")
+
+bool vollCondS = ema21 < ema100 and close < vwapV and ema100 < ema200
+bool vollCondL = ema21 > ema100 and close > vwapV and ema100 > ema200
+// V8.4: Voll nur EINMAL pro Trendphase. Nach einem Voll-Signal ist die Richtung gesperrt, bis mindestens eine der
+// drei Bedingungen (Dreieck, VWAP, 100/200) wieder wegfaellt. Ein Voll in die Gegenrichtung gibt die Richtung auch frei.
+var bool vollDoneS = false
+var bool vollDoneL = false
+if barClosed
+    if not vollCondS
+        vollDoneS := false
+    if not vollCondL
+        vollDoneL := false
+var int vollLastS = 0
+var int vollLastL = 0
+if barClosed and vollRearm > 0
+    if vollDoneS and vollLastS != 0 and time - vollLastS >= vollRearm * 60000
+        vollDoneS := false
+    if vollDoneL and vollLastL != 0 and time - vollLastL >= vollRearm * 60000
+        vollDoneL := false
+bool vollGapOkS = vollGap == 0 or vollLastS == 0 or time - vollLastS >= vollGap * 60000
+bool vollGapOkL = vollGap == 0 or vollLastL == 0 or time - vollLastL >= vollGap * 60000
+bool vollFireS = barClosed and scalp_short and vollCondS and not vollDoneS and vollGapOkS
+bool vollFireL = barClosed and scalp_long and vollCondL and not vollDoneL and vollGapOkL
+var array<label> vollLabels = array.new<label>()
+if vollFireS
+    vollDoneS := true
+    vollDoneL := false
+    vollLastS := time
+    f_dropScalpThisBar()
+    if showVoll
+        vollLabels.push(label.new(bar_index, f_tierPrice(true, vollTier), "VERKAUF (Voll)", xloc=xloc.bar_index, yloc=yloc.price, color=f_sellLabelColor(), style=label.style_label_down, textcolor=color.white, size=size.large))
+    if pushVoll
+        alert(f_tg("🔴 VERKAUF (Voll) · " + syminfo.ticker + " " + f_tfText() + "\nPreis " + str.tostring(close, format.mintick) + " · VWAP " + str.tostring(vwapV, format.mintick) + "\nRotes Dreieck ✓ · VWAP rot ✓ · 100/200 rot ✓ · Scalp ✓" + (inSession ? "" : " · außerhalb Session")), alert.freq_once_per_bar_close)
+if vollFireL
+    vollDoneL := true
+    vollDoneS := false
+    vollLastL := time
+    f_dropScalpThisBar()
+    if showVoll
+        vollLabels.push(label.new(bar_index, f_tierPrice(false, vollTier), "KAUF (Voll)", xloc=xloc.bar_index, yloc=yloc.price, color=f_buyLabelColor(), style=label.style_label_up, textcolor=color.white, size=size.large))
+    if pushVoll
+        alert(f_tg("🟢 KAUF (Voll) · " + syminfo.ticker + " " + f_tfText() + "\nPreis " + str.tostring(close, format.mintick) + " · VWAP " + str.tostring(vwapV, format.mintick) + "\nGrünes Dreieck ✓ · VWAP grün ✓ · 100/200 grün ✓ · Scalp ✓" + (inSession ? "" : " · außerhalb Session")), alert.freq_once_per_bar_close)
+while vollLabels.size() > 50
+    label.delete(vollLabels.shift())
+
+// ============================================================================
+// --- ENTRY-ORDERS (V5.3) ---
+// Setup-Trades + Zonen-Reversal (Schalter "Zonen-Reversal traden") werden hier
+// zusammengefuehrt. Wollen auf derselben Kerze Long UND Short einsteigen (z.B.
+// weil der EMA-100/200-Override beide Richtungen freigibt), wird NICHT gehandelt:
+// solche Sofort-Umkehrungen haben im Backtest nur Spread gekostet.
+// ============================================================================
+bool zoneLongEntry  = tradeZoneReversal and f_sessOk(sessZR) and canOpenMore and forceBuyReversal  and (not zoneTradeVwapOnly or vwapIsGreen)
+bool zoneShortEntry = tradeZoneReversal and f_sessOk(sessZR) and canOpenMore and forceSellReversal and (not zoneTradeVwapOnly or not vwapIsGreen)
+bool zcLongEntry  = tradeZC and f_sessOk(sessZC) and canOpenMore and zcFireL
+bool zcShortEntry = tradeZC and f_sessOk(sessZC) and canOpenMore and zcFireS
+bool tcLongEntry  = tradeTC and f_sessOk(sessTC) and canOpenMore and tcFireL
+bool tcShortEntry = tradeTC and f_sessOk(sessTC) and canOpenMore and tcFireS
+// V5.4: Seitwaertsfilter - bei zu schwachem Trend (ADX) keine neuen Trades
+bool trendOk   = not useAdxFilter or adx >= adxMin
+// V8.5: Premium-Modus. Zonen-Kontext fuer Voll = Zonen-Beruehrung laeuft (scharf) oder Zonen-Bestaetigung kam innerhalb des Zeitfensters.
+// V9.2: Ausstiegsplan fuer den Premium-Alarm. Zeigt, was die Strategie wirklich macht (4-Teile-Ausstieg bzw. Trailing).
+f_exitPlanTxt(bool isLong) =>
+    float dir = isLong ? 1.0 : -1.0
+    string slTxt = "Stop " + str.tostring(close - dir * premSlTicks * tick, format.mintick) + " (" + str.tostring(premSlTicks) + " Ticks)"
+    string res = ""
+    if exit4Mode
+        res := slTxt + "\nTP1 " + str.tostring(close + dir * e4Tp1 * tick, format.mintick) + " (+" + str.tostring(e4Tp1) + ") · TP2 " + str.tostring(close + dir * e4Tp2 * tick, format.mintick) + " (+" + str.tostring(e4Tp2) + ") · TP3 " + str.tostring(close + dir * e4Tp3 * tick, format.mintick) + " (+" + str.tostring(e4Tp3) + ") · je " + str.tostring(e4Pct, "#") + " % der Position"
+        res += "\nStop auf Break-Even" + (e4BeEarly > 0 and e4BeEarly < e4Tp1 ? " ab +" + str.tostring(e4BeEarly) + " Ticks" : "") + ", nach TP1 auf +" + str.tostring(e4BeOffset) + " Ticks · Rest läuft ohne Ziel" + (e4Step > 0 ? ", Stop zieht ab TP3 alle " + str.tostring(e4Step) + " Ticks nach" : "")
+    else
+        res := slTxt + " · Trailing ab +" + str.tostring(premTrailAct) + (premTrailMode == "Wolke" ? " / Ausstieg bei Gegen-Wolke" : premTrailMode == "Struktur" ? " / unter Kerzen-Tief" : " / Abstand " + str.tostring(premTrailDist) + " Ticks")
+    res
+
+// ============================================================================
+// --- V10.4: SCALP-SIGNAL NACH ZONE-REVERSAL (einmalig, Sonderfarbe) ---
+// Nach einem "KAUF (Zone-Reversal)" (HTF-Support) erscheint EIN KAUF-Scalp-Signal (EMA 9 kreuzt ueber EMA 21) in dunkler Sonderfarbe.
+// Nach einem "VERKAUF (Zone-Reversal)" (HTF-Resistance) erscheint EIN VERKAUF-Scalp-Signal (EMA 9 kreuzt unter EMA 21) in hellerer Sonderfarbe.
+// Pro Zone-Reversal nur einmal. Nur Anzeige: Signale, Alarme und Trades bleiben unveraendert.
+// ============================================================================
+groupZrScalp = "Scalp nach Zone-Reversal (V10.4)"
+zsOn = input.bool(true, "Scalp-Signal nach Zone-Reversal anzeigen", group=groupZrScalp, tooltip="Nach KAUF (Zone-Reversal) kommt das erste KAUF-Scalp-Signal (EMA 9 kreuzt über EMA 21), nach VERKAUF (Zone-Reversal) das erste VERKAUF-Scalp-Signal (EMA 9 kreuzt unter EMA 21). Es erscheint nur einmal je Zone-Reversal und in einer Sonderfarbe. Normale Scalp-Signale bleiben ausgeblendet (außer „Scalping-Signal anzeigen“ ist an).")
+zsBuyCol = input.color(#4A148C, "Farbe: Scalp nach KAUF (Zone-Reversal)", group=groupZrScalp)
+zsSellCol = input.color(#B388FF, "Farbe: Scalp nach VERKAUF (Zone-Reversal)", group=groupZrScalp)
+zsVwap = input.bool(false, "VWAP-Filter beachten", group=groupZrScalp, tooltip="Aus (Standard): Das Signal kommt immer beim ersten EMA-9/21-Kreuz nach dem Zone-Reversal. An: Wie beim normalen Scalp-Signal nur in VWAP-Richtung (Long nur bei grünem, Short nur bei rotem VWAP) und mit Cooldown.")
+zsMin = input.int(240, "Gültig für (Minuten nach dem Zone-Reversal)", minval=10, maxval=1440, group=groupZrScalp, tooltip="Kommt innerhalb dieser Zeit kein Kreuz, verfällt die Markierung.")
+var bool zsArmL = false
+var bool zsArmS = false
+var int zsBarL = 0
+var int zsBarS = 0
+var int zsTL = 0
+var int zsTS = 0
+if useZoneReversal and forceBuyReversal
+    zsArmL := true
+    zsBarL := bar_index
+    zsTL := time
+if useZoneReversal and forceSellReversal
+    zsArmS := true
+    zsBarS := bar_index
+    zsTS := time
+if zsArmL and time - zsTL > zsMin * 60000
+    zsArmL := false
+if zsArmS and time - zsTS > zsMin * 60000
+    zsArmS := false
+var array<label> zsLabels = array.new<label>()
+bool zsFireL = zsOn and zsArmL and bar_index > zsBarL and (zsVwap ? scalp_long : scalpCrossUp)
+bool zsFireS = zsOn and zsArmS and bar_index > zsBarS and (zsVwap ? scalp_short : scalpCrossDown)
+if zsFireL
+    zsArmL := false
+    zsLabels.push(label.new(bar_index, low, "KAUF (Scalp)", xloc=xloc.bar_index, yloc=yloc.belowbar, color=zsBuyCol, style=label.style_label_up, textcolor=color.white, size=f_getTextSize(sizeScalp), tooltip="Erstes Scalp-Signal nach KAUF (Zone-Reversal)"))
+if zsFireS
+    zsArmS := false
+    zsLabels.push(label.new(bar_index, high, "VERKAUF (Scalp)", xloc=xloc.bar_index, yloc=yloc.abovebar, color=zsSellCol, style=label.style_label_down, textcolor=color.black, size=f_getTextSize(sizeScalp), tooltip="Erstes Scalp-Signal nach VERKAUF (Zone-Reversal)"))
+while zsLabels.size() > 60
+    label.delete(zsLabels.shift())
+
+
+var int premDay = 0
+var int premTradesToday = 0
+int premDayKey = month(time, "Europe/Berlin") * 100 + dayofmonth(time, "Europe/Berlin")
+var float dayStartTot = 0.0
+var bool dayTargetHit = false
+if premDayKey != premDay
+    premDay := premDayKey
+    premTradesToday := 0
+if premDayKey != premDay[1]
+    dayStartTot := strategy.netprofit + strategy.openprofit
+    dayTargetHit := false
+if dayTarget > 0 and not dayTargetHit and strategy.netprofit + strategy.openprofit - dayStartTot >= dayTarget
+    dayTargetHit := true
+bool premDayOk = (premMaxTrades == 0 or premTradesToday < premMaxTrades) and not dayTargetHit
+bool zcCtxL = zcArmL or (zcLastFireL != 0 and time - zcLastFireL <= zcWinMs)
+bool zcCtxS = zcArmS or (zcLastFireS != 0 and time - zcLastFireS <= zcWinMs)
+bool premZcL   = usePremium and premTradeZC   and f_sessOk(sessZC)       and canOpenMore and premDayOk and premSide != "Nur Verkauf" and zcFireL
+bool premZcS   = usePremium and premTradeZC   and f_sessOk(sessZC)       and canOpenMore and premDayOk and premSide != "Nur Kauf" and zcFireS
+bool premVollL = usePremium and premTradeVoll and f_sessOk(sessPremVoll) and canOpenMore and premDayOk and premSide != "Nur Verkauf" and vollFireL and zcCtxL
+bool premVollS = usePremium and premTradeVoll and f_sessOk(sessPremVoll) and canOpenMore and premDayOk and premSide != "Nur Kauf" and vollFireS and zcCtxS
+string premSigL = premZcL ? "Zonen-Bestätigung" : "Voll"
+string premSigS = premZcS ? "Zonen-Bestätigung" : "Voll"
+
+// ============================================================================
+// --- V12.2: LUCID FLEX 25K WAECHTER ---
+// Virtuelles Lucid-Konto: Start 25.000 $, Verlustgrenze 1.000 $ (EOD, folgt dem hoechsten Tagesschluss), friert bei 25.100 $ ein
+// (ab Kontostand 26.100 $). Phase 1: Ziel 1.250 $ und bester Tag max. 40 % vom Gewinn. Phase 2: Auszahlung nach 5 Tagen mit mind. 100 $.
+// ============================================================================
+var float lucHi = 25000.0
+var float lucBest = 0.0
+var float lucDayStartBal = 25000.0
+var int lucDayKey = 0
+var int lucQualDays = 0
+var bool lucDone = false
+float lucBal = 25000.0 + strategy.netprofit
+float lucEq = lucBal + strategy.openprofit
+int lucKey = month(time, "Europe/Berlin") * 100 + dayofmonth(time, "Europe/Berlin")
+if lucKey != lucDayKey
+    if lucDayKey != 0
+        float lucPrev = lucBal - lucDayStartBal
+        lucBest := math.max(lucBest, lucPrev)
+        if lucPrev >= 100.0
+            lucQualDays += 1
+        lucHi := math.max(lucHi, lucBal)
+    lucDayStartBal := lucBal
+    lucDayKey := lucKey
+float lucFloor = math.min(lucHi - 1000.0, 25100.0)
+float lucTotal = lucBal - 25000.0
+float lucDayPnl = (lucBal - lucDayStartBal) + strategy.openprofit
+float lucBestNow = math.max(lucBest, lucBal - lucDayStartBal)
+float lucNeed = math.max(1250.0, lucBestNow / 0.4 * 1.03)
+if lucOn and lucP1 and not lucDone and strategy.position_size == 0 and lucTotal >= lucNeed
+    lucDone := true
+float lucUnitsPerMgc = 10.0 / syminfo.pointvalue
+float lucRiskUnit = premSlTicks * 0.01 * syminfo.pointvalue + lucCostMgc / lucUnitsPerMgc
+float lucRoom = lucEq - lucFloor - lucSafety
+float lucQtyRisk = math.floor(lucRoom / lucRiskUnit)
+float lucQtyMax = lucMaxMgc * lucUnitsPerMgc
+float lucQty = math.max(0.0, math.min(lucQtyMax, lucQtyRisk))
+int lucNy = hour(time, "America/New_York") * 100 + minute(time, "America/New_York")
+bool lucNoEntryTime = lucNy >= 1600 and lucNy < 1800
+bool lucDayStopHit = lucDayStop > 0 and lucDayPnl <= -lucDayStop
+bool lucCapHit = lucP1 and lucP1Cap > 0 and lucDayPnl >= lucP1Cap
+bool lucAllow = not lucOn or (lucQty >= 1.0 and not lucDone and not lucDayStopHit and not lucCapHit and not lucNoEntryTime)
+if lucOn and strategy.position_size != 0 and ((lucNy >= 1645 and lucNy < 1800) or lucEq <= lucFloor + 50.0)
+    strategy.close_all(comment="Lucid Sicherheit")
+
+var table lucTbl = table.new(position.bottom_right, 2, 9, bgcolor=color.new(color.black, 15), border_width=1, border_color=color.new(color.gray, 70))
+f_lucRow(int row, string name, string val, color c) =>
+    table.cell(lucTbl, 0, row, name, text_color=color.new(color.white, 20), text_size=size.small, text_halign=text.align_left)
+    table.cell(lucTbl, 1, row, val, text_color=c, text_size=size.small, text_halign=text.align_right)
+if barstate.islast and lucOn
+    string lucState = lucDone ? "BESTANDEN - Bot stoppt" : lucDayStopHit ? "Tagesverlust-Stopp" : lucCapHit ? "Tagesgewinn-Grenze" : lucQty < 1.0 ? "Zu nah an Verlustgrenze" : "frei"
+    color lucStateCol = lucDone ? color.lime : (lucDayStopHit or lucCapHit or lucQty < 1.0) ? color.orange : color.white
+    f_lucRow(0, "Lucid Flex 25K", lucMode, color.orange)
+    f_lucRow(1, "Kontostand", "$" + str.tostring(lucBal, "#,###.##"), color.white)
+    f_lucRow(2, "Verlustgrenze", "$" + str.tostring(lucFloor, "#,###.##"), color.white)
+    f_lucRow(3, "Abstand", "$" + str.tostring(lucEq - lucFloor, "#,###.##"), lucEq - lucFloor < lucSafety ? color.red : color.white)
+    f_lucRow(4, "Größe jetzt (MGC)", str.tostring(math.min(lucQty, lucQtyMax) / lucUnitsPerMgc, "#.#"), color.white)
+    f_lucRow(5, "Tag (Berlin)", "$" + str.tostring(lucDayPnl, "#,###.##"), lucDayPnl < 0 ? color.red : color.white)
+    f_lucRow(6, lucP1 ? "Gewinn / Ziel" : "Gewinn", lucP1 ? "$" + str.tostring(lucTotal, "#,###") + " / $" + str.tostring(lucNeed, "#,###") : "$" + str.tostring(lucTotal, "#,###"), color.white)
+    f_lucRow(7, lucP1 ? "Bester Tag / Gewinn" : "Tage ab 100 $", lucP1 ? (lucTotal > 0 ? str.tostring(lucBestNow / lucTotal * 100, "#") + " % (max. 40)" : "-") : str.tostring(lucQualDays) + " / 5 · Auszahlung ca. $" + str.tostring(math.max(0.0, math.min(lucTotal * 0.5, 1000.0)), "#"), color.white)
+    f_lucRow(8, "Status", lucState, lucStateCol)
+
+bool wantLong  = (usePremium ? (premZcL or premVollL) : (longTradeSignal or zoneLongEntry or zcLongEntry or tcLongEntry)) and trendOk and not lbBlocked and not swBlocked and lucAllow
+bool wantShort = (usePremium ? (premZcS or premVollS) : (shortTradeSignal or zoneShortEntry or zcShortEntry or tcShortEntry)) and trendOk and not lbBlocked and not swBlocked and lucAllow
+bool signalConflict = wantLong and wantShort
+
+if wantLong and not signalConflict
+    strategy.entry("Long", strategy.long, qty = lucOn ? lucQty : na)
+    f_placeInitialExits(true)
+    signalAtr := atr
+    if usePremium
+        premTradesToday += 1
+        if pushPremEntry
+            alert(f_tg("🟢 PREMIUM KAUF (" + premSigL + ") · " + syminfo.ticker + " " + f_tfText() + "\nPreis " + str.tostring(close, format.mintick) + "\n" + f_exitPlanTxt(true) + "\nPremium-Trade Nr. " + str.tostring(premTradesToday) + " heute"), alert.freq_once_per_bar_close)
+    f_botAlert(true, usePremium ? premSigL : longTradeSignal ? f_mainSignalName(true) : zcLongEntry ? "Zonen-Bestätigung" : tcLongEntry ? "Trend bestätigt" : "Zonen-Reversal")
+if wantShort and not signalConflict
+    strategy.entry("Short", strategy.short, qty = lucOn ? lucQty : na)
+    f_placeInitialExits(false)
+    signalAtr := atr
+    if usePremium
+        premTradesToday += 1
+        if pushPremEntry
+            alert(f_tg("🔴 PREMIUM VERKAUF (" + premSigS + ") · " + syminfo.ticker + " " + f_tfText() + "\nPreis " + str.tostring(close, format.mintick) + "\n" + f_exitPlanTxt(false) + "\nPremium-Trade Nr. " + str.tostring(premTradesToday) + " heute"), alert.freq_once_per_bar_close)
+    f_botAlert(false, usePremium ? premSigS : shortTradeSignal ? f_mainSignalName(false) : zcShortEntry ? "Zonen-Bestätigung" : tcShortEntry ? "Trend bestätigt" : "Zonen-Reversal")
+
+alertcondition(forceBuyReversal, "Zonen-Reversal Kauf", "Golden EMA V4: Zonen-Reversal KAUF nach HTF-Support-Beruehrung ({{ticker}})")
+alertcondition(forceSellReversal, "Zonen-Reversal Verkauf", "Golden EMA V4: Zonen-Reversal VERKAUF nach HTF-Resistance-Beruehrung ({{ticker}})")
+
+// ~~ Alerts  {
+alertcondition(srSupportCreatedAlert, "Support Created", "A new ranked support zone has been created.")
+alertcondition(srResistanceCreatedAlert, "Resistance Created", "A new ranked resistance zone has been created.")
+
+alertcondition(srTopSupportAlert, "Top-Ranked Support Created", "A support zone has become the highest-ranked active zone.")
+alertcondition(srTopResistanceAlert, "Top-Ranked Resistance Created", "A resistance zone has become the highest-ranked active zone.")
+alertcondition(srNewTopRankAlert, "New Top-Ranked S/R Zone", "A support/resistance zone has become the highest-ranked active zone.")
+
+alertcondition(srSupportBreakAlert, "Support Broken", "A ranked support zone has been broken by close.")
+alertcondition(srResistanceBreakAlert, "Resistance Broken", "A ranked resistance zone has been broken by close.")
+
+alertcondition(srSupportTouchAlert, "Support Mitigation Started", "Price has touched or started mitigating a ranked support zone.")
+alertcondition(srResistanceTouchAlert, "Resistance Mitigation Started", "Price has touched or started mitigating a ranked resistance zone.")
+
+alertcondition(srSupportMitigatedAlert, "Support Mitigated", "A ranked support zone has reached the mitigation threshold.")
+alertcondition(srResistanceMitigatedAlert, "Resistance Mitigated", "A ranked resistance zone has reached the mitigation threshold.")
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}
+
+// ============================================================================
+// V6.7: TAGES-/WOCHEN-/MONATSLEVEL (Hoch/Tief der VORHERIGEN Periode)
+// high[1]/low[1] mit lookahead_on = abgeschlossene Vorperiode -> kein Repainting.
+// ============================================================================
+prevDayHigh   = request.security(syminfo.tickerid, "D", high[1], lookahead=barmerge.lookahead_on)
+prevDayLow    = request.security(syminfo.tickerid, "D", low[1],  lookahead=barmerge.lookahead_on)
+prevWeekHigh  = request.security(syminfo.tickerid, "W", high[1], lookahead=barmerge.lookahead_on)
+prevWeekLow   = request.security(syminfo.tickerid, "W", low[1],  lookahead=barmerge.lookahead_on)
+prevMonthHigh = request.security(syminfo.tickerid, "M", high[1], lookahead=barmerge.lookahead_on)
+prevMonthLow  = request.security(syminfo.tickerid, "M", low[1],  lookahead=barmerge.lookahead_on)
+
+plot(showDayLvl   ? prevDayHigh   : na, title="Tageshoch",   color=dayLvlColor,   linewidth=2, style=plot.style_stepline, linestyle=plot.linestyle_dashed)
+plot(showDayLvl   ? prevDayLow    : na, title="Tagestief",   color=dayLvlColor,   linewidth=2, style=plot.style_stepline, linestyle=plot.linestyle_solid)
+plot(showWeekLvl  ? prevWeekHigh  : na, title="Wochenhoch",  color=weekLvlColor,  linewidth=3, style=plot.style_stepline, linestyle=plot.linestyle_dashed)
+plot(showWeekLvl  ? prevWeekLow   : na, title="Wochentief",  color=weekLvlColor,  linewidth=3, style=plot.style_stepline, linestyle=plot.linestyle_solid)
+plot(showMonthLvl ? prevMonthHigh : na, title="Monatshoch",  color=monthLvlColor, linewidth=4, style=plot.style_stepline, linestyle=plot.linestyle_dashed)
+plot(showMonthLvl ? prevMonthLow  : na, title="Monatstief",  color=monthLvlColor, linewidth=4, style=plot.style_stepline, linestyle=plot.linestyle_solid)
+
+// ============================================================================
+// V7.7: WEITERE HANDY-ALARME (jeweils eigener Schalter, Standard aus)
+// ============================================================================
+bool inAnySession = inLondon or inNY or inAsia
+var int lastCrossAlertT = 0
+var int lastVwapAlertT  = 0
+if pushCross100200 and inAnySession and (crossDn100200 or crossUp100200) and (lastCrossAlertT == 0 or time - lastCrossAlertT >= 10 * 60 * 1000)
+    lastCrossAlertT := time
+    alert((crossDn100200 ? "🔴 100/200-Kreuz ROT (EMA 100 unter EMA 200)" : "🟢 100/200-Kreuz GRÜN (EMA 100 über EMA 200)") + " · " + syminfo.ticker + " " + f_tfText() + "\n" + "Preis " + str.tostring(close, format.mintick), alert.freq_once_per_bar_close)
+
+bool vwapFlip = barClosed and vwapIsGreen != vwapIsGreen[1]
+if pushVwapFlip and inAnySession and vwapFlip and (lastVwapAlertT == 0 or time - lastVwapAlertT >= 10 * 60 * 1000)
+    lastVwapAlertT := time
+    alert((vwapIsGreen ? "🟢 VWAP GRÜN (Kurs über VWAP, Long-Bias)" : "🔴 VWAP ROT (Kurs unter VWAP, Short-Bias)") + " · " + syminfo.ticker + " " + f_tfText() + "\n" + "Preis " + str.tostring(close, format.mintick) + " · VWAP " + str.tostring(vwapV, format.mintick), alert.freq_once_per_bar_close)
+
+var array<int> lvlLastT = array.from(0, 0, 0, 0, 0, 0)
+f_lvlTouch(int idx, bool shown, float lvl, string name) =>
+    if pushLevelTouch and shown and barClosed and not na(lvl) and high >= lvl and low <= lvl and (lvlLastT.get(idx) == 0 or time - lvlLastT.get(idx) >= 30 * 60 * 1000)
+        lvlLastT.set(idx, time)
+        alert("📍 " + name + " berührt · " + syminfo.ticker + " " + f_tfText() + "\n" + "Level " + str.tostring(lvl, format.mintick) + " · Preis " + str.tostring(close, format.mintick), alert.freq_once_per_bar_close)
+f_lvlTouch(0, showDayLvl,   prevDayHigh,   "Tageshoch (Vortag)")
+f_lvlTouch(1, showDayLvl,   prevDayLow,    "Tagestief (Vortag)")
+f_lvlTouch(2, showWeekLvl,  prevWeekHigh,  "Wochenhoch (Vorwoche)")
+f_lvlTouch(3, showWeekLvl,  prevWeekLow,   "Wochentief (Vorwoche)")
+f_lvlTouch(4, showMonthLvl, prevMonthHigh, "Monatshoch (Vormonat)")
+f_lvlTouch(5, showMonthLvl, prevMonthLow,  "Monatstief (Vormonat)")
+
+int fazitState = tdLongOnly ? 1 : tdShortOnly ? -1 : 0
+if pushFazit and barClosed and fazitState != 0 and fazitState != fazitState[1]
+    alert((fazitState == 1 ? "🟢 Fazit: " + str.tostring(tdGreens) + "/9 grün → Long suchen" : "🔴 Fazit: " + str.tostring(9 - tdGreens) + "/9 rot → Short suchen") + " · " + syminfo.ticker + " " + f_tfText() + "\n" + "Preis " + str.tostring(close, format.mintick), alert.freq_once_per_bar_close)
+
+// ============================================================================
+// --- V11.0: BLAUES SIGNAL NACH "LUFT HOLEN" (Verbrauch + Vorbereitung) ---
+// ============================================================================
+if barClosed
+    bool bpDoneL = bpUseL and scalp_long
+    bool bpDoneS = bpUseS and scalp_short
+    if bpDoneL
+        bpArmL := false
+    if bpDoneS
+        bpArmS := false
+    if bpArmL and time - bpTimeL > bluePullMin * 60000
+        bpArmL := false
+    if bpArmS and time - bpTimeS > bluePullMin * 60000
+        bpArmS := false
+    if bluePullOn and not bpDoneL and (low <= vwapV or close < math.min(ema100, ema200))
+        bpArmL := true
+        bpTimeL := time
+    if bluePullOn and not bpDoneS and (high >= vwapV or close > math.max(ema100, ema200))
+        bpArmS := true
+        bpTimeS := time
+
+// ============================================================================
+// --- V11.5: AUSSTIEG VOLL BIS GEGENSIGNAL ---
+// ============================================================================
+bool anyBuyLabel  = exitCounter == "Nur Voll" ? vollFireL : exitCounter == "Voll + Zonen-Bestätigung" ? (vollFireL or zcFireL) : (scalp_long or setupAAA_long or zcFireL or vollFireL or tcFireL or forceBuyReversal or zsFireL)
+bool anySellLabel = exitCounter == "Nur Voll" ? vollFireS : exitCounter == "Voll + Zonen-Bestätigung" ? (vollFireS or zcFireS) : (scalp_short or setupAAA_short or zcFireS or vollFireS or tcFireS or forceSellReversal or zsFireS)
+if exitFull and barClosed
+    if strategy.position_size < 0 and anyBuyLabel
+        strategy.close("Short", comment="Kauf-Signal")
+    if strategy.position_size > 0 and anySellLabel
+        strategy.close("Long", comment="Verkauf-Signal")
+
+// ============================================================================
+// --- V11.8: DASHBOARD "Filter" (inkl. Tagesziel) UND "Nachricht" ---
+// ============================================================================
+f_newsTs(string t) =>
+    int r = na
+    if str.length(t) >= 4
+        array<string> parts = str.split(t, ":")
+        if parts.size() == 2
+            float hh = str.tonumber(parts.get(0))
+            float mm = str.tonumber(parts.get(1))
+            if not na(hh) and not na(mm)
+                r := timestamp("Europe/Berlin", year(timenow, "Europe/Berlin"), month(timenow, "Europe/Berlin"), dayofmonth(timenow, "Europe/Berlin"), int(hh), int(mm), 0)
+    r
+
+f_newsTxt(string t, string nm) =>
+    int ts = f_newsTs(t)
+    string out = ""
+    int diffMin = na
+    if not na(ts)
+        diffMin := int(math.round((ts - timenow) / 60000.0))
+        string lbl = t + (nm == "" ? "" : " " + nm)
+        if diffMin > 0
+            out := lbl + " in " + (diffMin >= 60 ? str.tostring(math.floor(diffMin / 60.0), "#") + " Std " : "") + str.tostring(diffMin % 60) + " Min"
+        else if diffMin > -30
+            out := lbl + " vor " + str.tostring(-diffMin) + " Min"
+        else
+            out := lbl + " (vorbei)"
+    [out, diffMin]
+
+if barstate.islast or barstate.islastconfirmedhistory
+    if lbOn or swOn or dayTarget > 0
+        f_dashRow(12, "Filter", dayTargetHit ? "Tagesziel erreicht" : lbBlocked ? "Pause nach Verlusten" : swBlocked ? "Seitwärts (" + str.tostring(swRange, "#.0") + " $)" : "frei (Spanne " + str.tostring(swRange, "#.0") + " $)", dayTargetHit or lbBlocked or swBlocked ? color.new(color.orange, 0) : dashNeutral)
+    if newsOn and not (str.length(newsTime1) > 0 or str.length(newsTime2) > 0)
+        f_dashRow(13, "Nachricht", "keine Nachricht eingetragen", dashNeutral)
+    if newsOn and (str.length(newsTime1) > 0 or str.length(newsTime2) > 0)
+        [n1, d1] = f_newsTxt(newsTime1, newsText1)
+        [n2, d2] = f_newsTxt(newsTime2, newsText2)
+        bool use1 = str.length(n1) > 0 and (str.length(n2) == 0 or (d1 > -30 and (d2 <= -30 or d1 <= d2)) or d2 <= -30)
+        string nTxt = use1 ? n1 : n2
+        int nDiff = use1 ? d1 : d2
+        f_dashRow(13, "Nachricht", nTxt, not na(nDiff) and nDiff > -30 and nDiff <= 30 ? color.new(color.orange, 0) : dashNeutral)
+
+// ============================================================================
+// V12.8: ZWEITE HTF-ZONENREIHE (NUR ANZEIGE)
+// Zeigt zusaetzlich zu den normalen HTF-Zonen (Standard 30 Min) eine zweite
+// Zonenreihe eines anderen Timeframes (Standard 60 Min = 1 Std), in anderen
+// Farben, z.B. im 15-Min-Chart. NUR Anzeige: keine Signale, Alarme, Trades oder
+// Dashboard-Werte greifen darauf zu. Absichtlich am Dateiende, damit sich die
+// Nummern aller bisherigen Einstellungen nicht verschieben.
+// ============================================================================
+f_tfName(string tf) =>
+    int m = int(timeframe.in_seconds(tf) / 60)
+    m >= 60 and m % 60 == 0 ? (m == 60 ? "1 Stunde" : str.tostring(m / 60) + " Stunden") + " (" + str.tostring(m) + " Min)" : str.tostring(m) + " Minuten"
+HTF_TXT_EVERY_MS = 14400000   // V13.0: MINDEST-Abstand 4 Stunden; tatsächlicher Abstand = sichtbare Chartbreite / 3 (auf volle Stunden), damit sich die Texte bei keinem Zoom überdecken
+groupHtf2 = "Zusatz: zweite HTF-Zonenreihe (nur Anzeige, V12.8/V12.9)"
+htf2Show = input.bool(true, "Zweite HTF-Zonenreihe anzeigen", group=groupHtf2, tooltip="Zeigt zusätzlich zu den normalen HTF-Zonen eine zweite Zonenreihe eines anderen Timeframes in eigenen Farben (z.B. 30 Min + 1 Std im 15-Min-Chart). Nur Anzeige, ohne Wirkung auf Signale, Alarme und Trades.")
+htf2Tf = input.timeframe("60", "Timeframe der zweiten Zonenreihe", group=groupHtf2, tooltip="Standard 60 = 1 Stunde.")
+htf2Limit = input.int(8, "Anzahl Zonen (zweite Reihe)", minval=1, maxval=30, group=groupHtf2)
+htf2SupCol = input.color(color.rgb(41, 98, 255, 50), "Support", inline="h2c", group=groupHtf2)
+htf2ResCol = input.color(color.rgb(171, 71, 188, 50), "Resistance", inline="h2c", group=groupHtf2)
+htf2TextSize = input.string("large", "Textgröße (zweite Reihe)", options=["auto", "tiny", "small", "normal", "large", "huge"], group=groupHtf2)
+
+[h2Top_r, h2Bot_r, h2Dir_r, h2Score_r, h2LeftTime_r] = request.security(syminfo.tickerid, htf2Tf, f_htf_zone_engine(), lookahead = barmerge.lookahead_off)
+array<float> h2Top = na(h2Top_r) ? array.new<float>() : h2Top_r
+array<float> h2Bot = na(h2Bot_r) ? array.new<float>() : h2Bot_r
+array<int> h2Dir = na(h2Dir_r) ? array.new<int>() : h2Dir_r
+array<float> h2Score = na(h2Score_r) ? array.new<float>() : h2Score_r
+array<int> h2LeftTime = na(h2LeftTime_r) ? array.new<int>() : h2LeftTime_r
+
+h2Idx = array.new<int>()
+if h2Top.size() > 0
+    for i = 0 to h2Top.size() - 1
+        h2Idx.push(i)
+    if h2Idx.size() >= 2
+        for i = 0 to h2Idx.size() - 2
+            for j = 0 to h2Idx.size() - 2 - i
+                if h2Score.get(h2Idx.get(j)) < h2Score.get(h2Idx.get(j + 1))
+                    h2Tmp = h2Idx.get(j)
+                    h2Idx.set(j, h2Idx.get(j + 1))
+                    h2Idx.set(j + 1, h2Tmp)
+
+var array<box> h2Boxes = array.new<box>()
+if h2Boxes.size() > 0
+    for i = 0 to h2Boxes.size() - 1
+        box.delete(h2Boxes.get(i))
+    h2Boxes.clear()
+
+// V12.9: Farben der zweiten Zonenreihe werden aus den beiden Farbfeldern abgeleitet (keine neuen Einstellungen,
+// damit sich keine Nummern verschieben): Füllung = aufgehellte Farbe, Rand = abgedunkelte Farbe.
+f_h2Light(color c) => color.rgb(color.r(c) + (255 - color.r(c)) * 0.45, color.g(c) + (255 - color.g(c)) * 0.45, color.b(c) + (255 - color.b(c)) * 0.45)
+f_h2Dark(color c) => color.rgb(color.r(c) * 0.5, color.g(c) * 0.5, color.b(c) * 0.6)
+string h2TfTxt = f_tfName(htf2Tf)
+
+if htf2Show and h2Idx.size() > 0
+    int h2Shown = math.min(h2Idx.size(), htf2Limit)
+    for k = 0 to h2Shown - 1
+        h2i = h2Idx.get(k)
+        int h2D = h2Dir.get(h2i)
+        color h2Col = h2D == -1 ? htf2SupCol : htf2ResCol
+        string h2Lbl = (h2D == -1 ? "HTF Support " : "HTF Resistance ") + h2TfTxt
+        box h2Bx = box.new(left = h2LeftTime.get(h2i), right = time + srBarMs * 25, top = h2Top.get(h2i), bottom = h2Bot.get(h2i), xloc = xloc.bar_time, bgcolor = color.new(f_h2Light(h2Col), 78), border_color = f_h2Dark(h2Col), border_width = 2)
+        h2Boxes.push(h2Bx)
+
+// V13.8: Beschriftung der zweiten Zonenreihe (größere Schrift als die 30-Min-Texte, Raster mittig zwischen den 30-Min-Texten) (Text innerhalb der Zone am Rand, kein Randtext, Bereich des großen 30-Min-Randtextes bleibt frei). Abstand = sichtbare Chartbreite / 2 (auf volle Stunden), mindestens 8 Stunden,
+// zeitbasiert und damit unabhängig vom Chart-Timeframe. Im oberen Zonendrittel, Text in der abgedunkelten Zonenfarbe.
+// Ein Text wird weggelassen, wenn er einem 30-Min-Text (Hauptreihe) zeitlich und preislich zu nah käme, oder wenn die
+// Nachbarzone schon beschriftet ist (gleicher Mindestabstand wie bei der Hauptreihe). So überdeckt sich nichts.
+H2_TXT_MIN_MS = 28800000
+H2_TXT_OFFSET_MS = 7200000
+H2_TXT_MAX_PER_ZONE = 10
+float h2Atr = nz(ta.atr(14))
+int h2VisMsG = nz(chart.right_visible_bar_time - chart.left_visible_bar_time)
+int h2VisBars = math.min(4999, math.max(2, int(h2VisMsG / (timeframe.in_seconds() * 1000.0))))
+float h2VisRange = ta.highest(high, h2VisBars) - ta.lowest(low, h2VisBars)
+var array<label> h2TxtLabels = array.new<label>()
+if barstate.islast or barstate.islastconfirmedhistory
+    if h2TxtLabels.size() > 0
+        for i = 0 to h2TxtLabels.size() - 1
+            label.delete(h2TxtLabels.get(i))
+        h2TxtLabels.clear()
+    if htf2Show and h2Idx.size() > 0
+        int h2VisMs = chart.right_visible_bar_time - chart.left_visible_bar_time
+        int h1Step = math.max(HTF_TXT_EVERY_MS, int(math.ceil(h2VisMs / 3.0 / 3600000.0)) * 3600000)   // gleicher Abstand wie die 30-Min-Texte
+        int h1T0 = time - time % h1Step
+        int h2k = math.max(2, int(math.ceil(math.max(H2_TXT_MIN_MS, h2VisMs / 2.0) / h1Step)))
+        int h2Step = h2k * h1Step   // Vielfaches des 30-Min-Abstands
+        int h2EdgeMs = math.max(1800000, int(h2VisMs * 0.44))   // V13.7: Text ist breiter, darum mehr Platz zum großen Randtext
+        int h2First = h1T0 - h1Step / 2   // V13.6: genau mittig zwischen zwei 30-Min-Texten, dadurch keine Überlappung
+        int h2J = math.max(0, int(math.ceil((h2First - time + h2EdgeMs) / (h1Step * 1.0))))   // V13.8: erster Text direkt links vom freien Randbereich, damit immer einer sichtbar ist
+        int h2T0 = h2First - h2J * h1Step
+        int h2ShownTxt = math.min(h2Idx.size(), htf2Limit)
+        array<float> h2TxtMids = array.new<float>()
+        for k = 0 to h2ShownTxt - 1
+            h2j = h2Idx.get(k)
+            float h2tT = h2Top.get(h2j)
+            float h2tB = h2Bot.get(h2j)
+            bool h2zOk = true
+            if htfLblGapPx > 0 and h2TxtMids.size() > 0
+                for q = 0 to h2TxtMids.size() - 1
+                    if math.abs(h2TxtMids.get(q) - math.avg(h2tT, h2tB)) <= htfLblGapPx
+                        h2zOk := false
+            if not h2zOk
+                continue
+            h2TxtMids.push(math.avg(h2tT, h2tB))
+            int h2tD = h2Dir.get(h2j)
+            int h2tL = h2LeftTime.get(h2j)
+            color h2tC = f_h2Dark(h2tD == -1 ? htf2SupCol : htf2ResCol)
+            string h2tTxt = (h2tD == -1 ? "HTF Support " : "HTF Resistance ") + h2TfTxt
+            float h2Off = math.min((h2tT - h2tB) * 0.3, h2Atr * 0.8)   // V13.4: Abstand zum Zonenrand = ca. halbe Kerzenhöhe, höchstens ein Viertel der Zone
+            float h2y = h2tD == -1 ? h2tT - h2Off : h2tB + h2Off   // Text INNERHALB der Zone, Support am oberen Rand, Resistance am unteren Rand
+            for n = 0 to H2_TXT_MAX_PER_ZONE - 1
+                int h2x = h2T0 - n * h2Step
+                if h2x < h2tL
+                    break
+                if h2x > time - h2EdgeMs
+                    continue
+                h2TxtLabels.push(label.new(h2x, h2y, h2tTxt, xloc = xloc.bar_time, color = color.new(color.white, 100), style = label.style_label_center, textcolor = h2tC, size = size.large))   // V13.6: Text mittig auf dem Punkt; 60 Min = large, 30 Min = normal
+
+// ============================================================================
+// ALMA V1.1: 4-Stunden-Support und -Resistance (dritte Zonenreihe, nur Anzeige)
+// Eigener Schalter, unabhängig von den 30-Min- und 1-Std-Zonen. Gleiche Zonen-Rechnung.
+// Keine Signale, Alarme oder Trades. Am Dateiende, damit sich keine Einstellungs-Nummern verschieben.
+// ============================================================================
+groupH4 = "Zusatz: 4-Stunden-Zonen (nur Anzeige, ALMA V1.1)"
+h4Show = input.bool(true, "4-Stunden Support/Resistance anzeigen", group=groupH4)
+h4Limit = input.int(6, "Anzahl Zonen (4 Std)", minval=1, maxval=30, group=groupH4)
+h4SupCol = input.color(color.rgb(132, 204, 22), "Support", inline="h4c", group=groupH4)
+h4ResCol = input.color(color.rgb(234, 179, 8), "Resistance", inline="h4c", group=groupH4)
+
+[h4Top_r, h4Bot_r, h4Dir_r, h4Score_r, h4LeftTime_r] = request.security(syminfo.tickerid, "240", f_htf_zone_engine(), lookahead = barmerge.lookahead_off)
+
+var array<box> h4Boxes = array.new<box>()
+if barstate.islast
+    if h4Boxes.size() > 0
+        for i = 0 to h4Boxes.size() - 1
+            box.delete(h4Boxes.get(i))
+        h4Boxes.clear()
+    if h4Show and not na(h4Top_r) and h4Top_r.size() > 0
+        // staerkste Zonen zuerst
+        array<int> h4Idx = array.sort_indices(h4Score_r, order.descending)
+        for k = 0 to math.min(h4Idx.size(), h4Limit) - 1
+            int j = h4Idx.get(k)
+            bool sup = h4Dir_r.get(j) == -1
+            color c = sup ? h4SupCol : h4ResCol
+            h4Boxes.push(box.new(left = h4LeftTime_r.get(j), right = time + srBarMs * 25, top = h4Top_r.get(j), bottom = h4Bot_r.get(j), xloc = xloc.bar_time, bgcolor = color.new(c, 85), border_color = c, border_width = 2, text = (sup ? "HTF Support" : "HTF Resistance") + " 4 Stunden (240 Min)", text_color = c, text_size = size.normal, text_halign = text.align_left, text_valign = text.align_center))
+
