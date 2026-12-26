@@ -8,6 +8,16 @@ Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MG
 
 *Example from the author's own chart app, not TradingView. More pictures [below](#screenshots).*
 
+## Desktop and phone app (optional)
+
+**[Download as ZIP](https://github.com/Trading-System-Professional/trading-strategies/archive/refs/heads/main.zip)** (the whole project; the app is in the folder [`app`](app/))
+
+The author's own chart app for Windows: charts, a **play-money** demo account, statistics and a phone view in 12 languages. You do **not** need it for the two TradingView scripts.
+
+- The phone view is **not** an App Store app. The program runs on your computer (Python 3.12), and after setting a password you open it in your phone's browser on the same Wi-Fi.
+- [Setup steps and pictures](app/README.md) (in German).
+- License of the app: [noncommercial use only](app/LICENSE.md).
+
 ## What you need
 
 - A **TradingView account** (browser or app). Nothing else to install.
