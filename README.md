@@ -107,6 +107,7 @@ The author does **not** use the buy/sell signals (no "Voll", no "Zone-Reversal")
 - Protection on bad days: pause after consecutive losses, block in sideways markets.
 
 **Lucid mode (LucidFlex 25K)**
+- **Optional.** The author does not use it for his own trading. It is on by default in the ALMA version; to switch it off, set "Lucid-Modus" to "Aus".
 - Calculates in MGC, maximum 5 contracts (adjustable).
 - Shows balance, loss limit, daily result and progress.
 - Daily loss stop $300; in Phase 1 a daily profit cap of $400.
