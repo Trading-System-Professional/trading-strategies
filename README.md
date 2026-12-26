@@ -1,5 +1,7 @@
 # Golden Strategies for TradingView (Gold)
 
+**The app is available in 12 languages:** German, English, Russian, Spanish, Chinese, Arabic, French, Turkish, Italian, Portuguese, Romanian, Polish.
+
 **What it is about:** making trading easier. Two ready-made TradingView scripts show you the trend, important price areas and signals on the chart.
 
 **Who it is for:** beginners who find trading difficult.
@@ -20,7 +22,6 @@ They are built for **gold** (XAUUSD or Micro Gold MGC) on small timeframes, but 
 
 The author's own chart app for Windows: charts, a **play-money** demo account, statistics and a phone view. You do **not** need it for the two TradingView scripts.
 
-- **12 languages:** German, English, Russian, Spanish, Chinese, Arabic, French, Turkish, Italian, Portuguese, Romanian, Polish.
 - The phone view is **not** an App Store app. The program runs on your computer (Python 3.12), and after setting a password you open it in your phone's browser on the same Wi-Fi.
 - [Setup steps and pictures](app/README.md) (pictures show the German interface).
 - License of the app: [noncommercial use only](app/LICENSE.md).
