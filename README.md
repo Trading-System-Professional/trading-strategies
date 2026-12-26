@@ -25,7 +25,7 @@ The author's own chart app for Windows: charts, a **play-money** demo account, s
 - [Setup steps and pictures](app/README.md) (pictures show the German interface).
 - License of the app: [noncommercial use only](app/LICENSE.md).
 
-<img src="app/images/handy-chart.png" width="250" alt="Phone view: chart"> <img src="app/images/handy-kurse.png" width="250" alt="Phone view: prices"> <img src="app/images/handy-handel.png" width="250" alt="Phone view: trading">
+<img src="app/images/handy-chart.png" width="32%" alt="Phone view: chart"> <img src="app/images/handy-kurse.png" width="32%" alt="Phone view: prices"> <img src="app/images/handy-handel.png" width="32%" alt="Phone view: trading">
 
 *Phone view with a demo account (play money), shown here in German.*
 
