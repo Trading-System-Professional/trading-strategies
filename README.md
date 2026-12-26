@@ -67,7 +67,7 @@ He does **not** use the buy/sell signals (no "Voll", no "Zone-Reversal"). He mai
 **Signals** (can be switched on and off)
 - **Scalp:** line 9 crosses line 21.
 - **Voll (full):** scalp signal while the 21/100 triangle, VWAP and 100/200 point the same way.
-- **Zonen-Bestätigung:** price touched a large zone, then all conditions for the opposite direction are met.
+- **Zonen-Bestätigung** (zone confirmation): price touched a large zone, then all conditions for the opposite direction are met.
 - **Zone-Reversal:** price touched a large zone.
 - **A+++** and **Trend bestätigt** (trend confirmed): extra signals.
 
