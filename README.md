@@ -25,6 +25,10 @@ The author's own chart app for Windows: charts, a **play-money** demo account, s
 - [Setup steps and pictures](app/README.md) (pictures show the German interface).
 - License of the app: [noncommercial use only](app/LICENSE.md).
 
+<img src="app/images/handy-chart.png" width="130" alt="Phone: chart"> <img src="app/images/handy-verlauf.png" width="130" alt="Phone: history"> <img src="app/images/handy-info.png" width="130" alt="Phone: performance"> <img src="app/images/handy-info-kalender.png" width="130" alt="Phone: calendar"> <img src="app/images/handy-info-dauer.png" width="130" alt="Phone: trade duration"> <img src="app/images/handy-info-gv.png" width="130" alt="Phone: profit and loss">
+
+*Phone view: chart, history and statistics (click a picture to enlarge). Made-up sample data on a play-money account, not real trading results.*
+
 <img src="app/images/handy-chart.png" width="32%" alt="Phone view: chart"> <img src="app/images/handy-kurse.png" width="32%" alt="Phone view: prices"> <img src="app/images/handy-handel.png" width="32%" alt="Phone view: trading">
 
 *Phone view with a demo account (play money), shown here in German.*
