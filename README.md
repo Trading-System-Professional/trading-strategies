@@ -4,25 +4,9 @@ Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MG
 
 > Note: the settings, chart labels and alert messages inside the scripts are in **German**.
 
-## Screenshots
-
-These screenshots are from the author's **own chart app**, not from TradingView. The scripts may look different in TradingView. The dollar amounts in the green and red boxes come from a measuring tool; they are **not** real profits.
-
 ![Gold spot, 1 minute, uptrend](images/chart-1.png)
 
-![Gold spot, 1 minute, signals](images/chart-2.png)
-
-![Micro Gold MGC, 1 minute](images/chart-3.png)
-
-![Micro Gold MGC, 15 minutes and 1 minute, upward move](images/chart-4.png)
-
-![Micro Gold MGC, 15 minutes and 1 minute, downward move](images/chart-5.png)
-
-![Micro Gold MGC, 15 minutes and 1 minute, rejection at resistance](images/chart-6.png)
-
-![Gold spot, 15 minutes and 1 minute, move from support to resistance](images/chart-7.png)
-
-![Gold spot, 15 minutes and 1 minute, move down to support](images/chart-8.png)
+*Example from the author's own chart app, not TradingView. More pictures [below](#screenshots).*
 
 ## What you need
 
@@ -133,6 +117,24 @@ You can switch these on and off **separately** in the strategy settings:
 - Higher-timeframe zones can change while their candle is still open.
 - Session times are Berlin time.
 - Check the Lucid rules with Lucid yourself, they can change.
+
+## Screenshots
+
+These screenshots are from the author's **own chart app**, not from TradingView. The scripts may look different in TradingView. The dollar amounts in the green and red boxes come from a measuring tool; they are **not** real profits.
+
+![Gold spot, 1 minute, signals](images/chart-2.png)
+
+![Micro Gold MGC, 1 minute](images/chart-3.png)
+
+![Micro Gold MGC, 15 minutes and 1 minute, upward move](images/chart-4.png)
+
+![Micro Gold MGC, 15 minutes and 1 minute, downward move](images/chart-5.png)
+
+![Micro Gold MGC, 15 minutes and 1 minute, rejection at resistance](images/chart-6.png)
+
+![Gold spot, 15 minutes and 1 minute, move from support to resistance](images/chart-7.png)
+
+![Gold spot, 15 minutes and 1 minute, move down to support](images/chart-8.png)
 
 ## Risk
 
