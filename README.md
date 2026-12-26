@@ -121,6 +121,10 @@ You can switch these on and off **separately** in the strategy settings:
 - Session times are Berlin time.
 - Check the Lucid rules with Lucid yourself, they can change.
 
+## Updates
+
+I am always working to optimize and improve these strategies.
+
 ## Screenshots
 
 These screenshots are from the author's **own chart app**, not from TradingView. The scripts may look different in TradingView. The dollar amounts in the green and red boxes come from a measuring tool; they are **not** real profits.
