@@ -22,7 +22,7 @@ The author's own chart app for Windows: charts, a **play-money** demo account, s
 
 - **12 languages:** German, English, Russian, Spanish, Chinese, Arabic, French, Turkish, Italian, Portuguese, Romanian, Polish.
 - The phone view is **not** an App Store app. The program runs on your computer (Python 3.12), and after setting a password you open it in your phone's browser on the same Wi-Fi.
-- [Setup steps and pictures](app/README.md) (in German).
+- [Setup steps and pictures](app/README.md) (pictures show the German interface).
 - License of the app: [noncommercial use only](app/LICENSE.md).
 
 ## Which file should I use?
