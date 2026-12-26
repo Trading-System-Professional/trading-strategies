@@ -30,7 +30,8 @@ Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MG
 | File | `golden-ema-v13.9-live.pine` | `golden-alma-v1.1-live.pine` |
 | Lines | EMA 9, 15, 21, 50, 100, 200 | ALMA 9, 15, 21, 50, 100, 200 |
 | Signals after loading | **off** (turn them on yourself) | **on** |
-| Backtest trades after loading | **none** | yes, Asia session |
+| Backtest trades after loading | **none** (turn on under "Premium") | yes (default session: Asia) |
+| Tested by the author in | Asia, London, New York | Asia, London, New York |
 | Lucid mode after loading | off | Phase 1 (Evaluation) |
 | Price zones | 30 min, 1 h, 4 h | 30 min, 4 h |
 
