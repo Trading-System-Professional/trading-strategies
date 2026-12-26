@@ -42,9 +42,7 @@ The author's own chart app for Windows: charts, a **play-money** demo account, s
 | Signals after loading | **off** (turn them on yourself) | **on** |
 | Backtest trades after loading | **none** (turn on under "Premium") | yes (default session: Asia) |
 | Tested by the author in | Asia, London, New York | Asia, London, New York |
-| Price zones | 30 min, 1 h, 4 h | 30 min, 1 h*, 4 h |
-
-\* The 1-hour zones of the ALMA version are in the extra file `golden-alma-v1.1-mit-1-stunde.pine` (new, not yet tested in TradingView). The file `golden-alma-v1.1-live.pine` has 30 min and 4 h.
+| Price zones | 30 min, 1 h, 4 h | 30 min, 4 h |
 
 **Important for the EMA version:** after loading you see lines, zones and the info panel, but no signals and no trades. In the settings, switch on the signals you want (for example "Voll" or "Zonen-Bestätigung") and the trading options under "Premium".
 
