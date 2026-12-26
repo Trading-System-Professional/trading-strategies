@@ -1,0 +1,77 @@
+# Golden Strategies for TradingView (Gold)
+
+Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MGC) on small timeframes. They show trend, key price areas and buy/sell signals, backtest the signals and can alert you.
+
+> Note: the settings, chart labels and alert messages inside the scripts are in **German**.
+
+## What you need
+
+- A **TradingView account** (browser or app). Nothing else to install.
+- A gold chart, ideally **1 minute**.
+- Optional, for webhooks to a bot or to Telegram: a TradingView plan that includes webhooks. Telegram also needs your own Telegram bot.
+- Optional: real-time data for MGC (may cost extra on TradingView).
+
+## How to get started
+
+1. Open one of the two `.pine` files above and copy its whole content ("Copy raw file" button).
+2. In TradingView, open the **Pine Editor**.
+3. Paste everything and save.
+4. Click **"Add to chart"**.
+5. Change the settings with the gear icon of the strategy.
+
+## Which file should I use?
+
+| | Golden EMA V13.9 | Golden ALMA V1.1 |
+|---|---|---|
+| File | `golden-ema-v13.9-live.pine` | `golden-alma-v1.1-live.pine` |
+| Lines | EMA 9, 15, 21, 50, 100, 200 | ALMA 9, 15, 21, 50, 100, 200 |
+| Signals after loading | **off** (turn them on yourself) | **on** |
+| Backtest trades after loading | **none** | yes, Asia session |
+| Lucid mode after loading | off | Phase 1 (Evaluation) |
+| Price zones | 30 min, 1 h, 4 h | 30 min, 4 h |
+
+**Important for the EMA version:** after loading you see lines, zones and the info panel, but no signals and no trades. In the settings, switch on the signals you want (for example "Voll" or "Zonen-Bestätigung") and the trading options under "Premium".
+
+## What you can do with it
+
+**Overview at a glance**
+- Info panel with the trend from 1 minute to 1 week and a summary ("Long suchen" = look for longs, "Short suchen" = look for shorts).
+- VWAP: green when price is above it, red when price is below it.
+- Support and resistance zones from higher timeframes.
+- High and low of the previous day, week and month.
+
+**Signals**
+- **Scalp:** the 9 line crosses the 21 line.
+- **Voll (full):** a scalp signal while the 21/100 triangle, VWAP and 100/200 all point the same way.
+- **Zonen-Bestätigung (zone confirmation):** price touched a large zone, then all conditions for the opposite direction are met.
+- **Zone-Reversal:** signal after price touches a large zone.
+- **A+++** and **Trend bestätigt** (trend confirmed): extra signals you can switch on.
+
+**Backtest (Strategy Tester)**
+- Starting capital $25,000, commission and slippage included.
+- Stop loss: $3.00 price distance.
+- Exit in 4 parts (targets at $4, $8 and $12) or the full position until the opposite signal.
+- Daily profit target $300.
+- Protection on bad days: pause after consecutive losses, block in sideways markets.
+
+**Lucid mode (LucidFlex 25K)**
+- Calculates in MGC, maximum 5 contracts (adjustable).
+- Shows balance, loss limit, daily result and progress.
+- Daily loss stop $300; in Phase 1 a daily profit cap of $400.
+- For MGC, set slippage to 1 or 2 ticks in the "Properties" tab.
+
+**Alerts**
+- Notification on your phone, JSON for a bot, or Telegram format.
+- Create a TradingView alert on the strategy with **"Any alert() function call"**.
+- Put your Telegram bot token only in the webhook URL, never in the script.
+
+## Good to know
+
+- Signals appear only on charts up to 15 minutes. According to the script, the backtest is only verified for 1 minute.
+- Higher-timeframe zones can change while their candle is still open.
+- Session times are Berlin time.
+- Check the Lucid rules with Lucid yourself, they can change.
+
+## Risk
+
+Not financial advice. Good backtest results do not guarantee profits. Test on a demo account first. Use at your own risk.
