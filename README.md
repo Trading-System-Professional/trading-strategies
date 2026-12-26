@@ -32,7 +32,6 @@ Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MG
 | Signals after loading | **off** (turn them on yourself) | **on** |
 | Backtest trades after loading | **none** (turn on under "Premium") | yes (default session: Asia) |
 | Tested by the author in | Asia, London, New York | Asia, London, New York |
-| Lucid mode after loading | off | Phase 1 (Evaluation) |
 | Price zones | 30 min, 1 h, 4 h | 30 min, 4 h |
 
 **Important for the EMA version:** after loading you see lines, zones and the info panel, but no signals and no trades. In the settings, switch on the signals you want (for example "Voll" or "Zonen-Bestätigung") and the trading options under "Premium".
