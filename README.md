@@ -37,6 +37,8 @@ Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MG
 
 **Important for the EMA version:** after loading you see lines, zones and the info panel, but no signals and no trades. In the settings, switch on the signals you want (for example "Voll" or "Zonen-Bestätigung") and the trading options under "Premium".
 
+**ALMA is faster than EMA:** the ALMA version reacts more quickly to price moves and its clouds turn sooner. Faster also means it can give more false signals.
+
 ## Quick guide
 
 According to the author, the strategies were tested in the **Asia, London and New York** sessions, with Lucid mode set to **Phase 1 (Evaluation)**.
