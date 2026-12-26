@@ -4,6 +4,16 @@ Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MG
 
 > Note: the settings, chart labels and alert messages inside the scripts are in **German**.
 
+## Screenshots
+
+These screenshots are from the author's **own chart app**, not from TradingView. The scripts may look different in TradingView. The dollar amounts in the green and red boxes come from a measuring tool; they are **not** real profits.
+
+![Gold spot, 1 minute, uptrend](images/chart-1.png)
+
+![Gold spot, 1 minute, signals](images/chart-2.png)
+
+![Micro Gold MGC, 1 minute](images/chart-3.png)
+
 ## What you need
 
 - A **TradingView account** (browser or app). Nothing else to install.
