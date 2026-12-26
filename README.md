@@ -1,6 +1,12 @@
 # Golden Strategies for TradingView (Gold)
 
-Two ready-to-use TradingView scripts built for **gold** (XAUUSD or Micro Gold MGC) on small timeframes. They show trend, key price areas and buy/sell signals, backtest the signals and can alert you.
+**What it is about:** making trading easier. Two ready-made TradingView scripts show you the trend, important price areas and signals on the chart.
+
+**Who it is for:** beginners who find trading difficult.
+
+**What you need:** these scripts and a TradingView account.
+
+They are built for **gold** (XAUUSD or Micro Gold MGC) on small timeframes, but you can test them on **any market**. Stop, targets and filters are set for gold, so adjust them for other markets.
 
 > Note: the settings, chart labels and alert messages inside the scripts are in **German**.
 
