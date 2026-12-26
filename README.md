@@ -82,7 +82,6 @@ The author does **not** use the buy/sell signals (no "Voll", no "Zone-Reversal")
 - **Daily VWAP**, very often.
 - **Support and resistance zones**, very often. In his personal experience they work well (not a measured hit rate).
 - **Previous day, week and month high and low** (drawn by both scripts).
-- **Session highs and lows** and the **current day and month high and low**. These are **not** drawn by these two scripts, so add them separately if you want them.
 
 ## Clean chart: switch things on and off
 
