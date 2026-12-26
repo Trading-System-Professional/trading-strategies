@@ -2,6 +2,7 @@
 
 > **English:** Local Windows app with charts, a play-money demo account, statistics and a phone view (12 languages).
 > Start it with `start.bat`. Instructions below are in German. Not financial advice, no warranty.
+> License: [PolyForm Noncommercial 1.0.0](LICENSE.md), for noncommercial use only.
 
 Lokales Programm für Windows: Charts, **Demo-Konto mit Spielgeld**, Auswertungen und Kalender, Handy-Ansicht, 12 Sprachen.
 Es läuft nur auf deinem eigenen Computer. Jede Installation hat ihr eigenes Konto und ihre eigene Handy-Ansicht.
@@ -43,3 +44,8 @@ Ohne weitere Programme kommen die Kurse von Yahoo (eventuell verzögert).
 - **Handy-Ansicht:** `python passwort_setzen.py`, dann neu starten und am Handy (gleiches WLAN) `http://<IP-des-Computers>:8765/handy` öffnen.
   Die Verbindung ist unverschlüsselt (http): nur im eigenen WLAN oder über ein VPN wie Tailscale benutzen,
   **niemals** eine Portfreigabe ins Internet einrichten. Die Datei `server.py` nicht hinter einen Proxy stellen.
+
+## Lizenz
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): Benutzen, Ändern und Weitergeben für **nicht-kommerzielle** Zwecke. Gewerbliche Nutzung ist nicht erlaubt.
+Die Lizenz gilt für den Inhalt dieses Ordners (`app/`). Die Schrift Geist hat ihre eigene Lizenz (`static/geist-lizenz.txt`).
