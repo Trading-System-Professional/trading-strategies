@@ -18,8 +18,9 @@ They are built for **gold** (XAUUSD or Micro Gold MGC) on small timeframes, but 
 
 **[Download as ZIP](https://github.com/Trading-System-Professional/trading-strategies/archive/refs/heads/main.zip)** (the whole project; the app is in the folder [`app`](app/))
 
-The author's own chart app for Windows: charts, a **play-money** demo account, statistics and a phone view in 12 languages. You do **not** need it for the two TradingView scripts.
+The author's own chart app for Windows: charts, a **play-money** demo account, statistics and a phone view. You do **not** need it for the two TradingView scripts.
 
+- **12 languages:** German, English, Russian, Spanish, Chinese, Arabic, French, Turkish, Italian, Portuguese, Romanian, Polish.
 - The phone view is **not** an App Store app. The program runs on your computer (Python 3.12), and after setting a password you open it in your phone's browser on the same Wi-Fi.
 - [Setup steps and pictures](app/README.md) (in German).
 - License of the app: [noncommercial use only](app/LICENSE.md).
