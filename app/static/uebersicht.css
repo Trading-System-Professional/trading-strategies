@@ -1,0 +1,652 @@
+@font-face{font-family:"Geist";font-style:normal;font-weight:100 900;font-display:swap;src:url("/s/geist-latin.woff2") format("woff2")}   /* lokal abgelegt, siehe geist-lizenz.txt */
+:root{--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#eef0f5,#e0e4ec);--kr:20px;--kglow:0 14px 36px -26px rgba(20,30,60,.4);--bg:#d8dce4;--card:#e8ebf0;--txt:#0a0f1c;--mut:#34405a;--line:#bdc4d1;--soft:#dde1e8;--akz:#3a55d8;--ok:#4ade80;--rot:#ff3b57;--grau:#7d869a;--warn:#b45309;--zahl:#000;--gt:#4ade80;--rt:#ff3b57;--we:#cdd2de;--fe:#e6e9f0}   /* hell: dunkle Schrift, wichtige Zahlen schwarz */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131417;--card:#1b1c20;--txt:#e8ebf2;--mut:#a0a3ad;--line:#2f3037;--soft:#232429;--akz:#35a7e6;--ok:#4ade80;--rot:#ff3b57;--grau:#757985;--warn:#fbbf24;--zahl:#fff;--gt:#4ade80;--rt:#ff3b57;--we:#0f1012;--fe:#3c3d45;--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#202126,#17181b);--kr:20px;--kglow:0 18px 50px -30px rgba(158,231,255,.28)}}
+:root[data-theme="dark"]{--bg:#131417;--card:#1b1c20;--txt:#e8ebf2;--mut:#a0a3ad;--line:#2f3037;--soft:#232429;--akz:#35a7e6;--ok:#4ade80;--rot:#ff3b57;--grau:#757985;--warn:#fbbf24;--zahl:#fff;--gt:#4ade80;--rt:#ff3b57;--we:#0f1012;--fe:#3c3d45;--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#202126,#17181b);--kr:20px;--kglow:0 18px 50px -30px rgba(158,231,255,.28)}
+:root[data-theme="blau"]{--bg:#0e1320;--card:#161d30;--txt:#e8ecf6;--mut:#9aa6c0;--line:#27314a;--soft:#1d2640;--akz:#7c93ff;--ok:#4ade80;--rot:#ff3b57;--grau:#76809a;--warn:#fbbf24;--zahl:#f1f4fb;--gt:#4ade80;--rt:#ff3b57;--we:#10162a;--fe:#3a4560;--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#1b2338,#131a2b);--kr:20px;--kglow:0 18px 50px -30px rgba(124,147,255,.3)}   /* das fruehere dunkelblaue Design */
+:root[data-theme="gruen"]{--bg:#03221b;--card:#073328;--txt:#e9fbf4;--mut:#8fc7b2;--line:#13604b;--soft:#0b4435;--akz:#10c98f;--ok:#4ade80;--rot:#ff3b57;--grau:#5f9482;--warn:#fbbf24;--zahl:#f4fffa;--gt:#4ade80;--rt:#ff3b57;--we:#052a21;--fe:#1e7a61;--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#0a4234,#052a21);--kr:20px;--kglow:0 18px 50px -30px rgba(16,201,143,.45)}
+:root[data-theme="lila"]{--bg:#100820;--card:#1c1036;--txt:#f2ecff;--mut:#b6a3dc;--line:#46307a;--soft:#291a4c;--akz:#b57bff;--ok:#4ade80;--rot:#ff3b57;--grau:#7f6ea8;--warn:#fbbf24;--zahl:#fbf8ff;--gt:#4ade80;--rt:#ff3b57;--we:#150b29;--fe:#5c4396;--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#251c3a,#1a1429);--kr:20px;--kglow:0 18px 50px -28px rgba(181,123,255,.55)}
+#kThemeBox{position:fixed;z-index:80;display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.45);width:19rem;max-width:calc(100vw - 16px)}
+#kThemeBox .tliste{display:grid;gap:5px}#kThemeBox .tbtn{font:inherit;width:100%;text-align:left;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--txt);cursor:pointer}#kThemeBox .tbtn.an{border-color:var(--akz);font-weight:700}#kThemeBox .tbtn:hover{border-color:var(--akz)}#kThemeBox .tzahn{margin-top:8px}
+#kThemeBox .tfeld{display:grid;gap:6px;margin-top:8px}#kThemeBox .tf{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.88rem}#kThemeBox .tf input{width:46px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer}
+*{box-sizing:border-box}html{font-size:clamp(14px,10px + .3vw,28px)}@media (min-aspect-ratio:9/4){html{font-size:clamp(14px,calc(10px + .003 * min(100vw,177.78vh)),28px)}}   /* normale Bildschirme: Schrift wie immer; nur bei extrem breiten Monitoren (ab Seitenverhaeltnis 2,25:1, z. B. 49 Zoll) bekommt sie die Groesse eines 2560x1440-Bildschirms */
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--txt);font-size:1rem;line-height:1.45;font-family:var(--font);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:7px;padding:6px clamp(4px,.4vw,8px);border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem}header small{color:var(--mut)}
+.chips{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.82rem;background:var(--soft)}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--grau)}.chip.ok i{background:var(--ok)}.chip.warn i{background:var(--warn)}
+a.knopf,button.knopf{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:10px;padding:5px 12px;cursor:pointer;text-decoration:none;display:inline-block}
+button.knopf:hover,a.knopf:hover{border-color:var(--akz)}button.gross{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:600}
+.leiste{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:6px clamp(4px,.4vw,8px);background:var(--card);border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg label{padding:5px 12px;cursor:pointer;font-size:.9rem}.seg input{display:none}.seg label:has(input:checked){background:var(--akz);color:#fff;font-weight:600}
+.haken{display:inline-flex;gap:5px;align-items:center;font-size:.88rem;border:1px solid var(--line);border-radius:9px;padding:3px 9px;background:var(--soft)}
+select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:4px 8px;background:var(--card);color:var(--txt)}
+.phase{display:flex;gap:6px;align-items:center;font-size:.86rem;color:var(--mut);margin-left:auto}.phase .p{padding:2px 10px;border-radius:999px;border:1px solid var(--line)}.phase .p.an{background:var(--akz);color:#fff;border-color:var(--akz)}.phase .p.ok{border-color:var(--ok);color:var(--ok)}
+.meld{padding:0 clamp(4px,.4vw,8px);font-size:.88rem;color:var(--mut)}.meld.fehl{color:var(--rot);padding-top:6px}.meld:empty{display:none}
+main{flex:1;min-height:0;display:grid;gap:clamp(6px,.5vw,10px);padding:clamp(4px,.5vw,8px) clamp(4px,.4vw,8px);grid-template-columns:minmax(0,1fr);grid-template-areas:"f" "e" "b" "r"}
+@media (min-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"f e" "b r";overflow:hidden}}
+@media (min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.3fr);grid-template-rows:minmax(0,1fr) minmax(0,.62fr);grid-template-areas:"f e b" "f r b"}}
+@media (min-width:2300px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"f e b r"}}
+.karte{background:var(--kbg,var(--card));border:1px solid var(--line);border-radius:var(--kr,14px);box-shadow:var(--kglow,none);padding:9px 9px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.karte h2{margin:0;font-size:1rem}.karte .sub{color:var(--mut);font-size:.82rem;margin:2px 0 8px}
+.inhalt{flex:1;min-height:0;overflow:auto}
+@media (max-width:999px){body{display:block;height:auto}main{flex:none}.inhalt{overflow:visible}}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}.tabs:empty{display:none}.tab{border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:999px;padding:2px 11px;cursor:pointer;font:inherit;font-size:.82rem}.tab.an{background:var(--akz);color:#fff;border-color:var(--akz)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:middle}
+tr.team td{background:var(--soft);font-weight:700;font-size:.82rem;color:var(--mut);border-top:0;padding:4px 6px}
+tr.ag{cursor:pointer}tr.ag:hover td{background:var(--soft)}tr.ag.sel td{background:color-mix(in srgb,var(--akz) 14%,var(--card))}
+.pt{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--grau);margin-right:8px;vertical-align:-1px}.pt.in_progress{background:var(--akz);animation:blink 1s infinite}.pt.completed{background:var(--ok)}
+@keyframes blink{50%{opacity:.3}}
+.st{text-align:right;color:var(--mut);font-size:.84rem;white-space:nowrap}.st.in_progress{color:var(--akz);font-weight:700}.st.completed{color:var(--ok)}
+.vote{font-weight:700;border-radius:7px;padding:0 8px;font-size:.78rem;color:#fff;background:var(--grau);margin-left:6px}.vote.buy{background:var(--ok)}.vote.sell{background:var(--rot)}
+.log{font-size:.8rem;color:var(--mut);margin-top:8px;border-top:1px solid var(--line);padding-top:6px;max-height:7.5em;overflow:auto;flex:none}.log span{margin-right:6px}
+.ent{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}.ent.aktiv{border-color:var(--akz)}
+.ent .kopf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ent h3{margin:0;font-size:1rem}
+.badge{font-weight:800;border-radius:9px;padding:2px 11px;font-size:.92rem;color:#fff;background:var(--grau)}.badge.buy{background:var(--ok)}.badge.sell{background:var(--rot)}
+.ebenen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}
+.eb{border:1px solid var(--line);border-radius:9px;padding:4px 8px;background:var(--soft)}.eb small{display:block;color:var(--mut);font-size:.72rem;line-height:1.2}.eb b{font-size:1rem}.eb.stop b{color:var(--rot)}.eb.ziel b{color:var(--ok)}
+.klein{font-size:.82rem;color:var(--mut)}.text{font-size:.88rem;margin:6px 0 8px}
+.rang{display:grid;gap:5px;align-content:start}.rz{border:1px solid var(--line);border-radius:10px;padding:5px 9px;cursor:pointer}.rz:hover{border-color:var(--akz)}.rz.pick{border-color:var(--akz);background:color-mix(in srgb,var(--akz) 8%,var(--card))}
+.rz .k{display:flex;gap:8px;align-items:center}.rz .n{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf{font-weight:700;font-size:.85rem}.pf.long{color:var(--ok)}.pf.short{color:var(--rot)}.pf.neutral{color:var(--grau)}
+.bar{height:5px;border-radius:4px;background:var(--soft);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--akz)}
+.gr{font-size:.8rem;color:var(--mut);margin:5px 0 0;padding-left:1.1em;display:none}.rz.offen .gr{display:block}
+.rb h3{margin:0 0 4px;font-size:1.05rem}.rb dl{margin:8px 0;font-size:.9rem}.rb dt{color:var(--mut);font-size:.74rem;text-transform:uppercase;letter-spacing:.03em;margin-top:8px}.rb dd{margin:0}
+.rb pre{white-space:pre-wrap;font:inherit;font-size:.88rem;background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0 0}
+.leer{color:var(--mut);font-size:.9rem;padding:6px 2px}
+.reiter{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-left:12px}.reiter button{font:inherit;border:0;background:var(--card);color:var(--txt);padding:6px 16px;cursor:pointer}.reiter button.an{background:var(--akz);color:#fff;font-weight:600}
+#mainZ{flex:1;min-height:0;display:none;gap:clamp(6px,.5vw,10px);padding:clamp(4px,.5vw,8px) clamp(4px,.4vw,8px);grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "g"}
+@media (min-width:1000px){#mainZ{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"t g";overflow:hidden}}
+body.zv #mainZ{display:grid}body.zv .leiste,body.zv #mS,body.zv #mainA{display:none}
+.zk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.ztab td{padding:7px 8px}.ztab tr.gr1 td{border-top:2px solid var(--line)}
+.sig{font-weight:800;border-radius:8px;padding:2px 10px;font-size:.88rem;color:#fff;background:var(--grau);white-space:nowrap}.sig.long{background:var(--ok)}.sig.short{background:var(--rot)}
+.zb{display:inline-block;width:70px;height:6px;border-radius:4px;background:var(--soft);vertical-align:middle;overflow:hidden}.zb i{display:block;height:100%;background:var(--akz)}
+.zw{font-size:.76rem;color:var(--mut);display:block}
+.streifen{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:8px 0 14px}.streifen div{border-radius:9px;padding:8px 2px;text-align:center;font-size:.78rem;color:#fff;background:var(--grau)}.streifen div.long{background:var(--ok)}.streifen div.short{background:var(--rot)}.streifen b{display:block;font-size:.95rem}
+.fazit{font-size:1.1rem;font-weight:600;border-left:5px solid var(--grau);padding:6px 12px;background:var(--soft);border-radius:8px;margin:6px 0 12px}.fazit.long{border-color:var(--ok)}.fazit.short{border-color:var(--rot)}
+.wk{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--soft);margin-bottom:3px;min-width:120px}.wk i.u{background:var(--ok)}.wk i.d{background:var(--rot)}.streifen small{display:block;font-size:.68rem;margin-top:2px;opacity:.95}
+.teamfeld{margin-top:18px;border-top:2px solid var(--line);padding-top:12px}.teamfeld h3{margin:0 0 4px;font-size:1.02rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.95rem}.kv span{color:var(--mut)}
+
+#mainK{flex:none;display:none;gap:clamp(6px,.5vw,10px);padding:clamp(4px,.5vw,8px) clamp(4px,.4vw,8px);grid-template-columns:minmax(0,1fr);grid-template-areas:"k2" "k1" "k5" "k3"}
+@media (min-width:1000px){#mainK{grid-template-columns:minmax(0,1fr) minmax(0,22rem);grid-template-rows:var(--kh,640px) auto auto auto;grid-template-areas:"k2 k1" "k5 k5" "k3 k3" "k4 k4"}}
+@media (min-width:2300px){#mainK{grid-template-columns:minmax(0,1fr) minmax(0,26rem)}}
+body.kk{display:block;height:auto;min-height:100%}
+.ks .inhalt{display:grid;grid-template-columns:repeat(auto-fit,minmax(19rem,1fr));gap:12px 36px;align-items:start;overflow:visible}
+@media (max-width:999px){#mainK .kmitte{min-height:70vh}}
+body.kk #mainK{display:grid}body.kk .leiste,body.kk #mS,body.kk #mainA,body.kk #mainZ{display:none}
+.tk .pr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.tk .pb{border:2px solid var(--line);border-radius:12px;padding:6px 10px;cursor:pointer;background:var(--soft);text-align:left;font:inherit;color:var(--txt)}
+.tk .pb small{display:block;font-size:.72rem;color:var(--mut)}.tk .pb b{font-size:1.25rem}
+.tk .pb.v.an{border-color:var(--rot);background:color-mix(in srgb,var(--rot) 12%,var(--card))}.tk .pb.k.an{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.tk .sp{text-align:center;font-size:.8rem;color:var(--mut);margin-bottom:5px}
+.tk .zeile{display:flex;align-items:center;gap:8px;margin:4px 0;justify-content:space-between}.tk .zeile>label,.tk .zeile>span:first-child{color:var(--mut);font-size:.88rem}
+.tk input[type=number],.ks input[type=number],.ks select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:4px 1.5em 4px 8px;background:var(--card);color:var(--txt);width:7.5em;text-align:center;box-sizing:border-box}
+.tk .mal{display:flex;gap:4px;align-items:center}.tk .mal button{font:inherit;width:2em;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:8px;cursor:pointer}
+.tk .aus{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}.tk .aus h3{margin:0;font-size:.85rem;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.tk .aus .zeile small{color:var(--mut);display:inline-block;min-width:7.5em;text-align:right}
+.kalTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.kalNav{display:flex;gap:8px;align-items:center;margin:2px 0 8px;flex-wrap:wrap}
+.kalGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(4.2rem,.95fr);gap:6px}
+.kalH{text-align:center;font-size:.9rem;font-weight:600;letter-spacing:.05em;color:var(--mut);text-transform:uppercase;padding:4px 0}
+.kalD{position:relative;aspect-ratio:1.85/1;min-height:4.4rem;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:5px 7px;text-align:right;font-size:1rem;font-weight:600;color:var(--mut);display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.kalD.aus{background:repeating-linear-gradient(135deg,#ffffff0a 0 4px,transparent 4px 8px);opacity:.45}
+.kalD.gew{background:color-mix(in srgb,var(--ok) 20%,transparent);border-color:color-mix(in srgb,var(--ok) 53%,transparent)}.kalD.verl{background:color-mix(in srgb,var(--rot) 20%,transparent);border-color:color-mix(in srgb,var(--rot) 53%,transparent)}
+.kalD.we{background:var(--we);border-color:var(--mut)}   /* Samstag/Sonntag: dunkelgrau */
+.kalD.we:not(.fe):not(.gew):not(.verl):not(.heute){opacity:.45}   /* Samstag/Sonntag im Monat sehen aus wie die abgedunkelten Tage in der letzten Woche (KW 53); Feiertage und Tage mit Trades bleiben voll sichtbar */
+.kalD.fe{background:var(--fe);border:1px dashed var(--mut)}.kalD .kalFe{font-size:.78rem;text-align:center;color:var(--txt);font-weight:600;line-height:1.1}   /* Feiertag: hellgrau, mit Namen */
+.kalD.we.gew,.kalD.fe.gew{background:#16a34a33}.kalD.we.verl,.kalD.fe.verl{background:#dc262633}
+.kalD.heute{box-shadow:0 0 0 2px var(--akz) inset}
+.kalD b{font-size:1.2rem;color:var(--txt);text-align:center;font-weight:800;white-space:nowrap}
+.kalD b.g{color:var(--gt)}.kalD b.r{color:var(--rt)}.kalD small{font-size:.92rem;color:var(--mut);text-align:center}
+.kalW{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;font-size:.98rem;color:var(--mut);padding-right:4px;border-bottom:1px solid var(--line);min-width:0}
+.kalW b{font-size:1.25rem;color:var(--txt);white-space:nowrap}.kalW b.g{color:var(--gt)}.kalW b.r{color:var(--rt)}
+.tiWrap{display:grid;grid-template-columns:2.2rem minmax(0,1.05fr) minmax(0,1.4fr) minmax(0,1.5fr);gap:8px;margin-top:14px}
+@media (max-width:1300px){.tiWrap{grid-template-columns:2.2rem minmax(0,1fr) minmax(0,1fr)}}
+.tiSide{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-weight:700;font-size:1.05rem;color:var(--mut);border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px 0;letter-spacing:.04em}
+.tiCards{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;min-width:0}
+.tiCard{border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:10px 12px;min-width:0;display:flex;flex-direction:column}
+.tiT{font-size:.8rem;color:var(--mut);margin-bottom:6px}.tiT i{font-style:normal;font-size:.7rem;border:1px solid var(--mut);border-radius:50%;padding:0 4px;margin-left:4px;cursor:help}
+.tiBig{font-size:1.5rem;font-weight:800;color:var(--txt);line-height:1.15}.tiBig.g{color:var(--gt)}.tiBig.r{color:var(--rt)}
+.tiSub{font-size:.8rem;color:var(--mut);margin-top:6px}.tiSub b{font-size:1.1rem;color:var(--txt)}
+.tiH{font-size:1.15rem;font-weight:800;color:var(--txt);margin-bottom:6px}.tiH i{font-style:normal;font-size:.7rem;border:1px solid var(--mut);border-radius:50%;padding:0 4px;margin-left:6px;cursor:help;color:var(--mut)}
+.tiRow{display:flex;gap:18px;flex-wrap:wrap;font-size:.88rem;color:var(--mut);margin-bottom:4px}.tiRow b{color:var(--txt);margin-left:4px}.tiRow b.g{color:var(--gt)}.tiRow b.r{color:var(--rt)}
+.tiCard svg{width:100%;height:auto;display:block}
+.tiLeg{display:flex;gap:14px;justify-content:center;font-size:.82rem;color:var(--mut);margin-top:4px;flex-wrap:wrap}.tiLeg span::before{content:"";display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.tiPl{margin-top:8px}.tiTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tiTabs{display:flex;justify-content:center;margin-top:6px}
+#kKontoKarte .inhalt{grid-template-columns:minmax(0,1fr)!important;align-items:start!important}
+#kKontoKarte .inhalt>.kkcol{order:-1}
+#kKontoKarte .ksSet{column-count:3;column-gap:36px;border-top:1px solid var(--line);margin-top:14px;padding-top:6px}
+#kKontoKarte .ksSet>*{break-inside:avoid}
+@media (max-width:1100px){#kKontoKarte .ksSet{column-count:2}}
+@media (max-width:700px){#kKontoKarte .ksSet{column-count:1}}
+@keyframes kblink{0%,100%{opacity:1;filter:brightness(1)}50%{opacity:.35;filter:brightness(1.4)}}
+.kblink{animation:kblink .9s ease-in-out infinite}
+#kMesBtn.an{animation:kblink .9s ease-in-out infinite}   /* Werkzeug Messen blinkt, solange es aktiv ist: man vergisst es sonst */
+.gokn{width:100%;margin-top:8px;font-size:1.1rem;padding:10px;border-radius:12px;border:0;color:#fff;font-weight:700;cursor:pointer;background:var(--ok)}.tk .gokn.v{background:var(--rot)}
+.ktabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0 8px}.ktabs button{flex:1;font:inherit;border:0;background:var(--card);color:var(--txt);padding:5px;cursor:pointer}.ktabs button.an{background:var(--akz);color:#fff;font-weight:600}
+.ksum{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin-bottom:10px}.ksum div{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--soft)}.ksum small{display:block;color:var(--mut);font-size:.74rem}.ksum b{font-size:1.1rem}
+.pos{color:var(--ok)}.neg{color:var(--rot)}
+.ks .zeile{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:7px 0}.ks .zeile>span{color:var(--mut);font-size:.9rem}
+.kmeld{min-height:1.3em;font-size:.88rem;margin-top:4px}.kmeld.fehl{color:var(--rot)}.kmeld.gut{color:var(--ok)}
+.warnbox{border:1px solid var(--warn);border-radius:10px;padding:6px 10px;font-size:.82rem;color:var(--mut);margin-top:8px}
+.kt td,.kt th{padding:4px 6px;font-size:.88rem;white-space:nowrap}.kt th{text-align:left;color:var(--mut);font-weight:600;font-size:.75rem}
+#kKurve{width:100%;height:clamp(70px,12vh,160px);display:block;background:var(--soft);border-radius:10px}
+.kurve{margin-bottom:10px}#kKurve polyline{fill:none;stroke:var(--akz);stroke-width:2;vector-effect:non-scaling-stroke}#kKurve line{stroke:var(--line);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.teamvor{border:1px dashed var(--akz);border-radius:10px;padding:6px 8px;margin:0 0 8px;font-size:.84rem;display:none}.teamvor button{margin-top:4px;width:100%}
+
+@media (min-width:1000px){#mainK .kmitte:not(.voll):not(:fullscreen){overflow-y:auto}#mainK .kmitte:not(.voll):not(:fullscreen) .kchart{flex:none}#mainK .kmitte:not(.voll):not(:fullscreen) .kcwrap{flex:none;height:var(--kcw,520px)}#mainK .kmitte:not(.voll):not(:fullscreen) .kunten{max-height:none;flex:none}}   /* Chart fuellt die ganze Karte, "Golden DAL"-Zeile und "Positionen und Verlauf" stehen darunter und erscheinen erst beim Runterscrollen */
+.kl-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:10px;margin:6px 0 10px}
+.kl-t{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:10px 12px;position:relative;min-height:5.6rem}.kl-t small{color:var(--mut);font-size:.8rem;display:block}.kl-t b{font-size:1.6rem;display:block;margin:2px 0}.kl-t .kl-s{font-size:.78rem;color:var(--mut)}.kl-t svg{position:absolute;right:10px;top:10px}
+.kl-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}@media (max-width:999px){.kl-row{grid-template-columns:minmax(0,1fr)}}
+.kl-box{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:10px 12px;min-width:0}.kl-box h3{margin:0 0 6px;font-size:1rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kl-score{font-size:2rem;font-weight:800;color:var(--akz)}
+.kl-bars{display:flex;align-items:flex-end;gap:10px;height:190px;padding:6px 4px 0;border-bottom:1px solid var(--line)}.kl-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.kl-bar i{display:block;width:70%;max-width:34px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--akz),color-mix(in srgb,var(--akz) 25%,transparent));min-height:3px}.kl-bar b{font-size:.78rem;margin-bottom:3px}
+.kl-lab{display:flex;gap:10px;padding:4px 4px 0}.kl-lab span{flex:1;text-align:center;font-size:.7rem;color:var(--mut);line-height:1.15;min-width:0}
+.kl-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.kl-seg button{font:inherit;font-size:.82rem;border:0;background:var(--card);color:var(--txt);padding:3px 12px;cursor:pointer}.kl-seg button.an{background:var(--akz);color:#fff;font-weight:600}
+#klChart{width:100%;height:230px;display:block}
+.kzoom button{font-weight:800;color:var(--txt)}.kzoom .kzlin{width:auto;padding:0 8px;white-space:nowrap;font-size:.82rem;font-weight:800;color:var(--txt)}.kzoom .kzlin.aus{opacity:.55;text-decoration:line-through}
+body input[type=number],body input[type=text],body input:not([type]),body .prow input{color:var(--zahl)!important;font-weight:700!important}
+.kzoom span{color:var(--txt);font-weight:700;font-size:.78rem}
+.agpos,.warnbox,.kmeld{color:var(--txt)}
+.kmitte{gap:0}.kkopf{flex:none}.kkopf h2{margin-bottom:6px}
+.kchart{flex:1;min-height:200px;display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:6px}
+.kctb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.ktfs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.ktfs button{font:inherit;font-size:.85rem;border:0;background:var(--card);color:var(--txt);padding:3px 11px;cursor:pointer}.ktfs button.an{background:var(--akz);color:#fff;font-weight:600}
+.kcwrap{position:relative;flex:1;min-height:0;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+#kCv{position:absolute;inset:0;width:100%;height:100%}
+.kchov{position:absolute;left:8px;top:6px;font-size:.88rem;font-weight:600;color:var(--txt);pointer-events:none;background:color-mix(in srgb,var(--card) 80%,transparent);padding:1px 6px;border-radius:6px}
+.kunten{flex:0 1 auto;max-height:26%}
+.kzoom{position:absolute;display:flex;gap:3px;align-items:center;z-index:2;font-size:.7rem;color:var(--mut)}.kzbr{flex-basis:100%;height:0}.kzp{right:4px;top:4px;flex-wrap:wrap;justify-content:flex-end;width:max-content}.kzt{left:4px;bottom:2px}
+.kzoom button{width:calc(21px*var(--ks,1));height:calc(18px*var(--ks,1));font-size:calc(13px*var(--ks,1));line-height:1;padding:0;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:5px;cursor:pointer}.kzoom button:hover{border-color:var(--akz)}.hk-team{display:inline-block;padding:0 8px;border-radius:999px;background:var(--akz);color:#fff;font-size:.74rem;font-weight:700;white-space:nowrap;vertical-align:middle}.hk-du{display:inline-block;padding:0 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);font-size:.74rem;white-space:nowrap;vertical-align:middle}.kt tr.tteam td:first-child{box-shadow:inset 3px 0 0 var(--akz)}
+#kTvfBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+#kLvBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+#kZonBtn.an,#kZ4Btn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+.kgrp{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}   /* Messen und Viereck bleiben immer nebeneinander */
+#kMesBtn.an,#kVierBtn.an,#kKreisBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+#kVierBox{position:fixed;z-index:70;display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.45);width:310px;max-height:84vh;overflow:auto;font-size:.84rem}
+#kVierBox .kvz{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}#kVierBox .kvz>b{display:block;margin-bottom:5px}#kVierBox .kvw{display:grid;gap:5px}#kVierBox .knopf{width:100%;text-align:left;font-size:.82rem}#kVierBox .knopf.an{border-color:var(--akz);font-weight:700}
+#kVierBox .kvf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#kVierBox .kvf button{width:22px;height:22px;border-radius:6px;border:2px solid transparent;cursor:pointer;padding:0}#kVierBox .kvf button.an{border-color:var(--txt);box-shadow:0 0 0 1px var(--akz)}#kVierBox .kvf input{width:34px;height:24px;padding:1px;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer}
+#kVierBox .kvd{display:flex;gap:8px;align-items:center}#kVierBox .kvd input{flex:1}
+#kWolkBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+#kPiepBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+#kDalBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+#kAlmaBtn.an,#kIndBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+.sgw{display:flex;gap:6px;align-items:center;margin:3px 0}
+.dtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.dtile{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:color-mix(in srgb,var(--card) 80%,transparent)}.dtile .dk{font-size:.72rem;color:var(--mut)}.dtile .dw{font-size:1.05rem;font-weight:700;margin-top:1px}.dtile .dn{font-size:.72rem;color:var(--mut);margin-top:1px}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}@media (max-width:1000px){.dgrid{grid-template-columns:1fr}}
+#kDalBtns button.an{background:var(--akz);color:#fff;border-color:var(--akz)}
+.agDalSum{border:1px solid var(--akz);border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:.82rem;line-height:1.45;background:color-mix(in srgb,var(--akz) 8%,transparent)}.agDalSum div+div{margin-top:3px}
+#kPLBox{position:fixed;z-index:70;display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.4);width:330px;max-height:80vh;overflow:auto}#kPLBox input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--soft);text-align:center;font:inherit}
+#kKfBox{position:fixed;z-index:70;display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.4);width:300px;max-height:80vh;overflow:auto}
+#kKfBox .kfp{display:flex;align-items:center;gap:10px;padding:5px 7px;border:1px solid var(--line);border-radius:8px;cursor:pointer;margin:3px 0;background:transparent;color:var(--txt);width:100%;font:inherit;text-align:left}
+#kKfBox .kfp.an{border-color:var(--akz);box-shadow:0 0 0 1px var(--akz) inset}
+#kMeldPlatz{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:4px;align-items:center;max-width:56%;pointer-events:none}
+#kMeldPlatz .kmp{pointer-events:auto;cursor:pointer;padding:4px 12px;border-radius:8px;font-size:.8rem;font-weight:600;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35);text-align:center;opacity:.95}
+#kMeldPlatz .kmp.warn{background:#9f3a41;cursor:default;pointer-events:none}#kMeldPlatz .kmp.fehl{background:#b4474f}#kMeldPlatz .kmp.gut{background:#2f7d57}
+#kTonBox{position:fixed;z-index:70;display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.4);width:300px}
+#kTonBox .ktz{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:.84rem}#kTonBox .ktz label{display:flex;gap:6px;align-items:center;font-weight:600}
+#kTonBox .ktr{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:6px}#kTonBox .ktr input[type=range]{width:100%}
+#kKfBox .kfcol{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin-top:10px;font-size:.82rem}
+#kKfBox input[type=color]{width:44px;height:26px;border:1px solid var(--line);border-radius:6px;background:transparent;padding:1px;cursor:pointer}
+.kzoom button.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+.kfalt{flex:none;cursor:pointer;user-select:none;padding:6px 4px;border-top:1px solid var(--line);margin-top:6px;font-size:.92rem;display:flex;gap:8px;align-items:center}.kfalt:hover{background:var(--soft)}
+.kmitte.zu .kunten{display:none}
+.teil{white-space:nowrap}.teil .knopf{padding:1px 8px;margin-left:3px}.teil input{width:5em;font:inherit;border:1px solid var(--line);border-radius:8px;padding:2px 6px;background:var(--card);color:var(--txt);text-align:right}.teil select{font:inherit;padding:2px 4px}
+.prows{display:grid;gap:5px;margin-top:4px}.prow{display:grid;grid-template-columns:minmax(0,1fr) 6em 6em 2.6em;gap:3px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:3px 5px;cursor:pointer;background:var(--card)}
+.prow:hover{border-color:var(--akz)}.prow.an{border-color:var(--akz);background:color-mix(in srgb,var(--akz) 14%,var(--card))}.prow.kopf{border:1px solid transparent;background:none;cursor:default;font-weight:700;color:var(--txt);padding:0 5px}.prow.kopf span{font-size:.8rem}.prow.kopf span:nth-child(2),.prow.kopf span:nth-child(3){padding:0 calc(1.176rem + 6px) 0 2px;box-sizing:border-box}   /* SL und TP mittig ueber den Zahlen (die Zahlfelder lassen rechts Platz fuer die Pfeile) */
+.prow input{font:inherit;font-size:.84rem;border:1px solid transparent;border-radius:6px;padding:2px 4px;background:transparent;color:var(--txt);min-width:0;width:100%}.tk .prow input[type=number],.prow input[type=number]{width:100%;min-width:0;box-sizing:border-box;border-radius:6px;background:transparent;text-align:center;padding:2px 1.2em 2px 2px;}.prow input[type=number]::-webkit-inner-spin-button{opacity:0;height:1.6em;cursor:pointer}.prow input[type=number]:hover::-webkit-inner-spin-button,.prow input[type=number]:focus::-webkit-inner-spin-button{opacity:1}.prow input:focus{border-color:var(--akz);background:var(--card)}
+.prow .crv{font-size:.78rem;color:var(--mut);text-align:center}.prow .crv.pos{color:var(--ok)}
+.prechips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.prechip{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.prechip button{font:inherit;font-size:.82rem;border:0;background:transparent;color:var(--txt);padding:3px 8px;cursor:pointer}.prechip button.x{color:var(--mut);padding:3px 6px;border-left:1px solid var(--line)}.prechip button.x:hover{color:var(--rot)}
+.prechip.an{border-color:var(--akz);background:color-mix(in srgb,var(--akz) 14%,var(--card))}.prenew{font-size:.8rem;padding:3px 9px}
+.kgew{margin:-2px 0 3px!important;font-size:.9rem}.kgew b{font-size:1rem}
+.zeile.klein b{font-size:inherit}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt)}
+@media (min-width:1000px){.tk{overflow:hidden}.tk>.inhalt,.tk .inhalt{overflow:hidden}}
+.tk .inhalt{transform-origin:top left}
+.agbar{margin-left:auto;display:inline-flex;gap:8px;align-items:center}
+.agsw{position:relative;display:inline-block;width:38px;height:20px;flex:none}.agsw input{opacity:0;width:0;height:0;position:absolute}
+.agsw i{position:absolute;inset:0;background:var(--grau);border-radius:20px;cursor:pointer;transition:.2s}
+.agsw i:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.agsw input:checked+i{background:var(--ok)}.agsw input:checked+i:before{transform:translateX(18px)}
+.agmod{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.agmod button{background:transparent;color:inherit;border:0;padding:3px 14px;font-weight:700;font-size:.85rem;cursor:pointer}.agmod button.an[data-p="aus"]{background:var(--grau);color:#fff}.agmod button.an[data-p="an"]{background:var(--ok);color:#fff}.agmod+.agmod{margin-left:6px}
+#mainK .tk{zoom:.88}
+@media (min-width:1000px){body #mainK{grid-template-columns:minmax(0,1fr) minmax(0,19.4rem)}}@media (min-width:2300px){body #mainK{grid-template-columns:minmax(0,1fr) minmax(0,17.8rem)}}   /* sehr breiter Monitor (z. B. 49 Zoll): Orderblock schmaler, mehr Platz fuer den Chart */
+@media (min-width:2300px){.kmitte.mit-ord>.tk{width:17.8rem}}
+.hsum{display:grid;grid-template-columns:minmax(8.6rem,max-content);grid-template-rows:1fr 1fr;gap:5px;align-items:stretch;align-self:stretch;margin-left:0}.hsum div{border:1px solid var(--line);border-radius:9px;padding:3px 10px;background:var(--soft);min-width:0;line-height:1.15;display:flex;flex-direction:column;justify-content:center}.hsum small{display:block;color:var(--mut);font-size:.62rem;white-space:nowrap}.hsum b{font-size:.9rem;white-space:nowrap;display:block;transform-origin:center}
+.hsum div.heute:hover b,.hsum div:nth-child(2):not(.heute):hover b{transform:scale(1.4)}   /* Maus drauf: Zahl wird groesser */.hsum div.heute{grid-column:2;grid-row:1/span 2;align-items:center;border-width:2px;padding:3px 14px}.hsum div.heute b{font-size:1.25rem}.hsum div.blinkv{border-color:rgba(248,113,113,.55);animation:tagv 2.4s ease-in-out infinite}.hsum div.blinkz{border-color:rgba(74,222,128,.55);animation:tagz 2.4s ease-in-out infinite}@keyframes tagv{0%,100%{background:rgba(248,113,113,.05)}50%{background:rgba(248,113,113,.20)}}@keyframes tagz{0%,100%{background:rgba(74,222,128,.05)}50%{background:rgba(74,222,128,.20)}}header .chips{display:grid;grid-template-columns:7.6rem;grid-template-rows:1fr 1fr 1fr;gap:5px;align-self:stretch;margin-left:auto}header .chips .knopf{align-self:stretch;height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:3px 10px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--txt);font-size:.88rem;font-weight:700;white-space:nowrap;min-width:0;line-height:1.15}header .chips .knopf:hover{border-color:var(--akz)}@media (max-width:1100px){.hsum{order:6;flex:1 1 100%;grid-template-columns:repeat(3,1fr);margin-left:0}.hsum div.heute{grid-column:auto;grid-row:auto}}
+.kkzeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin-bottom:6px}.kkzeile h2{margin:0!important}.kkzeile .agbar{flex-wrap:wrap;justify-content:flex-end}
+.kkzeile h2{font-size:.92rem!important;white-space:nowrap}.kkzeile h2 .klein{font-size:.78rem}.kkzeile .agbar{gap:6px;font-size:.8rem}.kkzeile .agbar b{font-size:.85rem}.kkzeile .agmod button{padding:2px 9px!important;font-size:.76rem!important}.kkzeile .agbar .klein{font-size:.72rem;white-space:nowrap}.kkzeile #agZ{padding:2px 9px!important;font-size:.76rem!important;white-space:nowrap}.kkzeile .agsw{transform:scale(.9);transform-origin:center}
+.hnav{display:grid;grid-template-columns:7.6rem;grid-auto-rows:1fr;gap:5px;align-self:stretch;flex:none}.hnav button{font:inherit;height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:3px 10px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--txt);font-size:.88rem;font-weight:700;white-space:nowrap;min-width:0;line-height:1.15;cursor:pointer}.hnav button:hover{border-color:var(--akz)}.hnav button.an{background:var(--akz);border-color:var(--akz);color:#fff}   /* drei gleich grosse Knoepfe statt Aufklappmenue */
+.menue{position:relative}.menue-knopf{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:8.6rem;font:inherit;font-weight:700;border:1px solid var(--akz);background:var(--akz);color:#fff;border-radius:12px;padding:8px 12px;cursor:pointer}.menue-knopf .pfeil{font-size:.9rem}.menue-liste{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;z-index:120;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 28px #0006;flex-direction:column;gap:3px}.menue-liste button{font:inherit;text-align:left;border:0;background:transparent;color:var(--txt);padding:10px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}.menue-liste button:hover{background:var(--soft)}.menue-liste button.an{background:color-mix(in srgb,var(--akz) 20%,transparent);font-weight:700}
+.hstr{flex:0 1 auto;min-width:300px;display:flex;align-items:center;gap:8px;cursor:pointer}.hstr .hn{display:none!important;font-size:.8rem;font-weight:700;color:var(--mut);white-space:nowrap;max-width:6rem;overflow:hidden;text-overflow:ellipsis}.hstr .hk{--kw:clamp(68px,5.3vw,108px);flex:none;display:grid;grid-template-columns:repeat(9,minmax(0,var(--kw)));gap:6px}.hstr .hk div{container-type:inline-size;aspect-ratio:1/1;height:auto;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;padding:3px 2px;border-radius:11px;text-align:center;color:#fff;background:var(--grau);font-size:clamp(.6rem,16cqw,1rem);font-weight:700;line-height:1.2;box-shadow:inset 0 -2px 0 #0003,0 2px 5px #0003;transition:transform .12s}.hstr .hk div.long{background:var(--ok)}.hstr .hk div.short{background:var(--rot)}.hstr .hk div:hover{transform:translateY(-2px)}.hstr .hk b{display:block;font-size:clamp(.6rem,16cqw,1.05rem);font-weight:800;margin:1px 0 1px;white-space:nowrap}.hstr .hk .hp{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:3px;margin-top:2px}.hstr .hk .hp i{font-style:normal;font-size:clamp(.55rem,14cqw,.95rem);font-weight:800;padding:0 .36em;border-radius:999px;background:#ffffffc8;white-space:nowrap;opacity:.8}.hstr .hk .hp i.u{color:#15803d}.hstr .hk .hp i.d{color:#b91c1c}.hstr .hk .hp i.dom{background:#fff;opacity:1;font-weight:900;font-size:clamp(.6rem,16cqw,1.05rem);box-shadow:0 0 0 1.5px #ffffff77}.hstr .hk .hb{display:flex;height:4px;width:76%;border-radius:4px;overflow:hidden;margin:4px auto 0;background:#0004;box-shadow:0 0 0 1px #ffffff88}.hstr .hk .hb i{display:block;height:100%}.hstr .hk .hb i:first-child{background:#4ade80}.hstr .hk .hb i:last-child{background:#fb7185}.hstr .hk div:hover{transform:translateY(-2px)}@media (max-width:1100px){.hstr{flex:1 1 100%;max-width:none;order:5}}
+.kosten{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0;background:var(--soft);font-size:.9rem}.kosten .zeile{margin:4px 0!important}.kosten .zeile>span{font-size:.85rem}
+.agmod button.an[data-b]{background:var(--akz);color:#fff}
+.kkbox{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:10px 12px}.kk-kopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}.kk-wert{font-size:1.45rem}.kk-delta{font-weight:700;font-size:.95rem}.kk-delta.pos{color:var(--ok)}.kk-delta.neg{color:var(--rot)}.kk-chart{position:relative;width:100%;height:clamp(260px,42vh,640px);min-height:260px}.kk-chart svg{width:100%;height:100%;display:block}.kk-chart .kg{stroke:var(--line);stroke-width:1}.kk-chart .kt{fill:var(--mut);font-size:11px}.kk-chart .kb{stroke:var(--mut);stroke-width:1;stroke-dasharray:5 4;opacity:.7}.kk-tip{position:absolute;display:none;pointer-events:none;z-index:5;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:0 2px 8px #0003;font-size:.8rem;white-space:nowrap}.ks .inhalt{grid-template-columns:minmax(17rem,23rem) minmax(0,1fr)!important;align-items:stretch!important}.ks .kkcol{display:flex;flex-direction:column;min-width:0}.ks .kkcol .kkbox{flex:1;display:flex;flex-direction:column}.ks .kkcol .kk-chart{flex:1}@media (max-width:900px){.ks .inhalt{grid-template-columns:1fr!important}}
+.agwarn{margin:6px 0;padding:9px 14px;border:2px solid var(--rot);border-radius:10px;background:color-mix(in srgb,var(--rot) 14%,transparent);font-weight:700;font-size:.95rem}.agwarn small{display:block;font-weight:400;font-size:.82rem;margin-top:2px;color:var(--mut)}
+.kmitte:fullscreen,.kmitte.voll{background:var(--bg);padding:10px 14px;box-sizing:border-box;margin:0;border-radius:0;max-height:none;min-height:0;overflow:auto}
+.kmitte.voll{position:fixed;inset:0;z-index:60;width:auto;height:auto}
+@media (min-aspect-ratio:9/4){.kmitte.voll.mit-kopf{left:var(--sbw)}}   /* Vollbild mit 2 Charts: die linke Spalte bleibt stehen */
+.kmitte.mit-ord{position:relative}.kmitte.voll.mit-ord{position:fixed}
+.kmitte.mit-ord{padding-right:calc(var(--ordb,300px) + 24px)!important}.kmitte.mit-ord.ord-aus{padding-right:14px!important}
+.kmitte.mit-ord>.tk{position:absolute;right:14px;top:var(--ordtop,10px);bottom:10px;width:22rem;margin:0;z-index:5;display:flex;flex-direction:column;overflow:hidden}.kmitte.mit-ord.ord-aus>.tk{display:none}
+#kOrdBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+/* Vollbild: "Positionen und Verlauf" oeffnet ein Fenster ueber dem unteren Teil des Charts (Knopf in der Chartleiste oder ✕) */
+.kmitte.voll.unten-offen .kunten,.kmitte:fullscreen.unten-offen .kunten{display:block!important;position:absolute;left:14px;right:calc(var(--ordb,300px) + 30px);bottom:12px;max-height:50%;overflow:auto;z-index:25;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.kmitte.voll.unten-offen.ord-aus .kunten,.kmitte:fullscreen.unten-offen.ord-aus .kunten{right:14px}
+.kuzu{display:none}.kmitte.unten-offen .kuzu{display:block;position:sticky;top:0;margin-left:auto;z-index:2}
+.kmitte:fullscreen,.kmitte.voll{display:flex;flex-direction:column}.kmitte:fullscreen .kunten,.kmitte.voll .kunten{display:none!important}.kmitte:fullscreen .kfalt,.kmitte.voll .kfalt{pointer-events:none}
+.agpos{margin:6px 0;padding:8px 14px;border:1.5px solid var(--akz);border-radius:10px;background:color-mix(in srgb,var(--akz) 12%,transparent);font-size:.95rem}.agpos .agrow{display:flex;flex-wrap:wrap;gap:3px 18px;align-items:center}.agpos .agrow+.agrow{margin-top:5px;padding-top:5px;border-top:1px solid var(--line)}.agpos .agpt{font-weight:800;color:var(--akz)}.agpos.leer{border-color:var(--line);background:transparent;color:var(--mut);font-size:.85rem;padding:5px 14px}.agpos.leer .agpt{color:var(--mut)}
+.agmod button.an[data-m="demo"]{background:var(--grau);color:#fff}.agmod button.an[data-m="real"]{background:var(--ok);color:#fff}
+.appop{position:fixed;z-index:50;width:min(23rem,94vw);max-height:88vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.appop .aph{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.appop .aph2{font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mut);margin:10px 0 2px;border-top:1px solid var(--line);padding-top:6px}
+.appop .apz{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0;font-size:.88rem}
+.appop input[type=number],.appop select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:3px 6px;background:var(--card);color:var(--txt);width:9.5em;text-align:center;box-sizing:border-box}
+.appop select{text-align-last:center}
+#agLog div{padding:2px 0;border-bottom:1px dashed var(--line)}
+.klive{display:none;position:absolute;right:calc(20px*var(--ks,1));bottom:calc(2px*var(--ks,1));z-index:3;width:calc(30px*var(--ks,1));height:calc(18px*var(--ks,1));padding:0;line-height:1;font-size:calc(14px*var(--ks,1));font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:5px;cursor:pointer;opacity:.85}.klive:hover{border-color:var(--akz);color:var(--akz);opacity:1}
+.kuhr{position:absolute;right:calc(70px*var(--ks,1));bottom:calc(26px*var(--ks,1));z-index:2;font-size:.76rem;color:var(--txt);background:color-mix(in srgb,var(--card) 85%,transparent);border:1px solid var(--line);border-radius:6px;padding:1px 8px;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}.kuhr b{color:var(--akz)}
+
+/* Extrem breiter Monitor (49 Zoll, ab Seitenverhaeltnis 2,25:1): Kopfleiste als senkrechte Seitenleiste links, der Chart nutzt die ganze Hoehe. Normale Bildschirme bleiben unveraendert. */
+@media (min-aspect-ratio:9/4){
+  :root{--sbw:17.6rem}
+  body #mainK{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,17.8rem);grid-template-rows:var(--kh,640px) auto;grid-template-areas:"k2 k2 k2 k1" "k5 k3 k4 k4"}   /* Karten unter dem Chart nebeneinander statt jede ueber die ganze Breite */
+  body #mainK>section.ks:not(.kmitte):not(.tk){align-self:start}
+  body{padding-left:var(--sbw)}
+  body>header{position:fixed;left:0;top:0;bottom:0;width:var(--sbw);box-sizing:border-box;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:10px;overflow-y:auto;overflow-x:hidden;padding:8px;border-bottom:0;border-right:1px solid var(--line);z-index:50}
+  header .hnav{grid-template-columns:1fr;grid-auto-rows:2.5rem;align-self:stretch;flex:none}
+  header .hstr{min-width:0;flex:none;display:block}
+  header .hstr .hk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+  header .hstr .hk div{aspect-ratio:1/.82}
+  header .hsum{order:0;flex:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;margin-left:0;align-self:stretch}
+  header .hsum div.heute{grid-column:1/-1;grid-row:auto}
+  /* 49 Zoll: Kontofelder hoeher, Schrift groesser; dafuer Knoepfe der Leiste etwas flacher */
+  body>header{gap:6px}header .hnav,header .chips{grid-auto-rows:2.2rem}
+  header .hsum div{min-height:3.5rem;padding:4px 3px;align-items:center;text-align:center}header .hsum small{font-size:.76rem}header .hsum b{font-size:1.04rem}
+  header .hsum div.heute{min-height:4.4rem}header .hsum div.heute small{font-size:.82rem}header .hsum div.heute b{font-size:1.65rem}
+  header #kAmpel{flex:none;align-self:stretch}
+  header #kAmpS{min-width:0;width:100%!important;max-width:100%;white-space:normal}
+  header .chips{margin-left:0;grid-template-columns:1fr;grid-template-rows:none;grid-auto-rows:2.5rem;align-self:stretch;flex:none}
+}
+
+@media (min-aspect-ratio:9/4){
+  #kLeistungIns{margin-top:14px}
+  /* "Konto einstellen" waagerecht: Anfangskapital, Waehrung, Menge ... stehen nebeneinander statt untereinander */
+  #kDalSet .ksSet{max-width:none;margin-top:16px;padding-top:10px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:2px 34px;align-items:start}
+  #kDalSet .ksSet>h2,#kDalSet .ksSet>.klein,#kDalSet .ksSet>#kMarginTab,#kDalSet .ksSet>.agmod,#kDalSet .ksSet>.kosten,#kDalSet .ksSet>.kmeld,#kDalSet .ksSet>button{grid-column:1/-1}
+  #kDalSet .ksSet>button{max-width:22rem}
+  #kDalSet #kMarginTab{display:grid;grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:0 34px}
+  #kDalSet #kMarginTab>.klein{grid-column:1/-1}
+  /* Kalender-Karte so hoch wie die Nachbarkarte; die Kalenderfelder werden dadurch hoeher */
+  body #mainK>section#kKontoKarte{align-self:stretch}
+  #kKontoKarte .inhalt,#kKontoKarte .kkcol,#kKontoKarte #kalBox{display:flex;flex-direction:column;align-items:stretch;flex:1 1 auto;min-height:0}
+  #kKontoKarte .inhalt{align-items:stretch!important}
+  #kDalCard #kDalKurve{height:96px!important}   /* Golden-DAL-Karte endet an der Kalender-Unterkante: Kurve flacher, damit nichts abgeschnitten wird */
+  #kKontoKarte #kalGrid{flex:1 1 auto;grid-template-rows:auto repeat(6,minmax(2.4rem,1fr))}
+  #kKontoKarte .kalD{aspect-ratio:auto;min-height:0}
+}
+
+/* Laptop-Bildschirme (z. B. 17 Zoll): die Kopfleiste bleibt EINE Zeile, Hell/Neustart/Beenden stehen immer rechts neben der Ampel. Wird es eng, werden zuerst die Zeitebenen-Kacheln schmaler. */
+@media (min-width:1101px) and (max-aspect-ratio:224/100){
+  body>header{flex-wrap:nowrap}
+  body>header .hstr{flex:0 1 auto;min-width:0}
+  body>header .hstr .hk{flex:0 1 auto;min-width:0;gap:clamp(3px,.35vw,6px)}
+  body>header .hsum,body>header #kAmpel,body>header .chips,body>header .hnav{flex:none}
+}
+@media (min-width:1101px) and (max-width:1700px) and (max-aspect-ratio:224/100){
+  body>header{gap:5px}
+  body>header .hstr .hk div{white-space:nowrap;font-size:clamp(.55rem,14cqw,1rem)}body>header .hstr .hk b{font-size:clamp(.55rem,14cqw,1.05rem)}
+  body>header .hnav,body>header .chips{grid-template-columns:clamp(5.6rem,7vw,7.6rem)}
+  body>header .hnav button,body>header .chips .knopf{font-size:.8rem;padding:3px 4px}
+  body>header .hsum div{padding-left:7px;padding-right:7px}
+  body>header .hsum div.heute{padding-left:8px;padding-right:8px}
+  body>header .hsum div.heute small{white-space:normal;text-align:center;max-width:8.5rem}
+}
+
+/* Hover-Vergroesserung: Knopf unter der Maus wird groesser (Chart-Leiste 50 %, Orderleiste 10 %) */
+.kctb button,.ktfs button{transition:transform .12s ease,box-shadow .12s ease;position:relative}
+.kctb button:hover,.ktfs button:hover{transform:scale(1.5);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.ktfs,.kctb,.kchart{overflow:visible}
+.tk button,.tk .ktabs button{transition:transform .12s ease,box-shadow .12s ease;position:relative}
+.tk button:hover,.tk .ktabs button:hover{transform:scale(1.1);z-index:40;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.tk .ktabs,.tk .zeile{overflow:visible}
+/* Markt / Limit / Stop: beim Drueberfahren groessere, fette Schrift und deutlich sichtbar */
+.tk .ktabs button:hover{font-size:1.22em;font-weight:800;line-height:1.1;transform:scale(1.14);box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 0 0 2px var(--akz)}.tk .ktabs button:not(.an):hover{background:color-mix(in srgb,var(--akz) 28%,var(--card))}
+
+header .chips button,header .hnav button{transition:transform .12s ease,box-shadow .12s ease;position:relative}
+header .chips button:hover,header .hnav button:hover{transform:scale(1.3);z-index:70;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+@media (min-aspect-ratio:9/4){header .chips button:hover,header .hnav button:hover{transform:scale(1.05,1.4)}}   /* Seitenleiste: nur wenig in die Breite, damit nichts abgeschnitten wird */
+
+.kzoom button{transition:transform .12s ease,box-shadow .12s ease}
+.kzoom button:hover{transform:scale(1.5);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.kzt button:hover{transform-origin:0 100%}.kzp button:hover{transform-origin:100% 0}   /* unten links wachsen die Knoepfe nach oben/rechts, oben rechts nach unten/links: nichts wird abgeschnitten */
+
+/* Marktauswahl: geschlossen in der Farbe des Marktes, die aufgeklappte Liste ganz normal (nicht in der Farbe des gewaehlten Marktes) */
+#kMarkt option,#kMarkt optgroup{background:var(--card);color:var(--txt);font-weight:400}
+#kMarkt optgroup{font-weight:700;color:var(--mut)}
+
+.tk button[onclick^="kStufe"]:hover{transform:scale(1.5);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.35)}   /* Plus und Minus bei den Einheiten: 50 % groesser */
+.tk .gokn:hover{transform:none;box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),0 0 0 1px rgba(0,0,0,.2);filter:brightness(1.12)}   /* Kauf/Verkauf: nicht vergroessern (wuerde am Rand abgeschnitten), sondern heller mit Innenrahmen */
+.tk .pb:hover{transform:none;box-shadow:none}.tk .pb.v:hover{border-color:var(--rot);background:color-mix(in srgb,var(--rot) 40%,var(--card))}.tk .pb.k:hover{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 40%,var(--card))}   /* Verkauf/Kauf oben: nicht vergroessern (Rand oben/aussen wurde abgeschnitten), nur staerker einfaerben */
+#kBePop input,#kTagPop input,#kBePop select{background:var(--soft)!important;color:var(--zahl)!important;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;font-weight:700}
+.kstp{display:inline-flex;align-items:stretch;gap:3px}.kstp input{width:5.5em}.kstp input::-webkit-inner-spin-button,.kstp input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.kstp input[type=number]{-moz-appearance:textfield}
+.kstp .kst{display:flex;flex-direction:column;gap:2px}.kstp .kst button{flex:1;min-width:2rem;line-height:1;font-size:.75rem;padding:0 8px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--txt);cursor:pointer}.kstp .kst button:hover{background:var(--akz);color:#fff;border-color:var(--akz)}
+.knopf.pfOffen{transform:scale(1.4);background:var(--akz)!important;color:#fff!important;border-color:var(--akz)!important;position:relative;z-index:30;box-shadow:0 0 0 3px color-mix(in srgb,var(--akz) 40%,transparent)}
+.kt td.kpos{font-size:1.05rem;font-weight:800}.kt tr.ktag td{background:color-mix(in srgb,var(--akz) 14%,transparent);padding:6px;border-top:2px solid var(--line)}.seitem{font-weight:700}.seitem b{font-size:1.2em;font-weight:800}.kart{color:var(--txt);font-weight:400;font-size:.92rem;white-space:nowrap}
+/* 2 Charts nebeneinander (nur sehr breite Bildschirme) */
+#kDoppel{display:contents}#kZweiBtn{display:none}#kLinksBox,#kTrenner{display:none}
+@media (min-aspect-ratio:9/4){#kZweiBtn{display:inline-block}
+  #kDoppel.an{display:flex;gap:2px;align-items:stretch;flex:none}
+  #kDoppel.an>#kTrenner{display:flex;flex:0 0 14px;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;border-radius:6px}
+  #kTrenner::before{content:"";width:4px;height:64px;border-radius:3px;background:var(--grau);opacity:.55}
+  #kTrenner:hover,#kTrenner.zieht{background:color-mix(in srgb,var(--akz) 20%,transparent)}#kTrenner:hover::before,#kTrenner.zieht::before{background:var(--akz);opacity:1}
+  #kDoppel.zieht iframe{pointer-events:none}#kDoppel.zieht{user-select:none}.kmitte.voll #kDoppel.an,.kmitte:fullscreen #kDoppel.an{flex:1;min-height:0}
+  #kDoppel.an>#kLinksBox{display:block;flex:var(--zl,.4) 1 0!important;min-width:0;position:relative;border-top:1px solid var(--line)}#kDoppel.an>.kchart{flex:calc(1 - var(--zl,.4)) 1 0!important;min-width:0!important}
+  #kLinksBox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}}
+/* so sieht die Seite im linken Fenster aus: nur der Chart */
+html.links body{padding:0!important;display:flex!important;flex-direction:column;height:100vh;overflow:hidden}html.links body>header,html.links .leiste,html.links .meld,html.links #kWarnLeiste,html.links #kMeldPlatz{display:none!important}
+html.links #mainK{display:flex!important;flex-direction:column;flex:1;min-height:0;padding:0!important}html.links #mainK>:not(.kmitte){display:none!important}
+html.links #mainK>.kmitte{flex:1;min-height:0;display:flex!important;flex-direction:column;border:0!important;padding:0!important;margin:0!important;overflow:hidden!important;box-shadow:none!important}
+html.links .kmitte>:not(.kchart){display:none!important}html.links .kchart{display:flex!important;flex-direction:column;flex:1!important;min-height:0!important;border-top:0!important}
+html.links .kcwrap{flex:1!important;height:auto!important;min-height:0!important}html.links button[data-t="30s"]{display:none!important}
+
+#kErinn{display:none;white-space:pre-line;position:absolute;left:8px;top:34px;z-index:5;pointer-events:none;font-size:.9rem;font-weight:700;color:#fff;background:var(--akz);padding:3px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+
+/* Platz links frei fuer ein kleines Video-Fenster (Knopf "Platz") */
+@media (min-aspect-ratio:9/4){   /* nur auf dem 49-Zoll-Monitor: auf dem Laptop bleibt kein Platz frei, sobald das Fenster dorthin gezogen wird */
+html.platz #mainK #kDoppel.an{margin-left:var(--platzbr,13vw)}
+html.platz #mainK #kDoppel:not(.an)>.kchart{margin-left:var(--platzbr,13vw)}
+}
+
+/* Hell: linke Leiste (Knoepfe, Neustart, Beenden) in kraeftigerem Grau */
+:root[data-theme="light"] body>header{background:#c3c8d2}
+@media (prefers-color-scheme:light){:root:not([data-theme]) body>header{background:#c3c8d2}}
+
+/* Kerzen-Erinnerung: sanftes Blinken, solange sie aktiv ist */
+
+#kLeistung .kl-row{grid-template-columns:minmax(0,1fr)}
+#kGuvCard .kl-box{background:transparent;border:0;padding:0}
+
+#agRegelBox{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+#agRegelBox .agRegelKopf{font-weight:800;font-size:.95rem;margin-bottom:6px}
+#agRegelBox.wolken{border:3px solid var(--akz);background:color-mix(in srgb,var(--akz) 14%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--akz) 45%,transparent)}
+#agRegelBox.wolken .agRegelKopf{color:var(--akz);font-size:1.1rem;letter-spacing:.02em}
+#agRegelBox.wolken .agDalSum{font-size:.95rem;font-weight:600;border-width:2px}
+#agRegelBox.wolken #agDal_regel{font-weight:800;border:2px solid var(--akz)}
+
+.vPfeil{margin-left:6px;padding:0 4px;opacity:.8}.vPfeil:hover{opacity:1}
+#kKontoSub button{font-size:.75rem!important;padding:2px 6px!important;margin-left:10px}
+.hnav button.regelKonto{background:var(--akz)!important;color:#fff!important;font-weight:800;box-shadow:0 0 12px color-mix(in srgb,var(--akz) 60%,transparent)}
+
+#agRegelBox .agRegelKonto{font-size:.9rem;margin:2px 0 8px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--akz) 12%,transparent)}
+
+#kKfBox .kfgr{font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:10px 0 2px}
+
+/* "Heute"/Tagesziel-Feld: dunkelgrauer Grund, damit die Zahl in jedem Design gut zu lesen ist */
+@keyframes tagz2{0%,100%{background:#1f2933}50%{background:#1d3a2c}}
+@keyframes tagv2{0%,100%{background:#1f2933}50%{background:#42222a}}
+.hsum div.heute{background:#1f2933;border-color:#475569}
+.hsum div.heute small{color:#e2e8f0}
+.hsum div.heute b{font-weight:800}
+.hsum div.heute b.pos,.hsum div.heute b.gut{color:#4ade80}
+.hsum div.heute b.neg,.hsum div.heute b.schlecht{color:#ff6b81}
+.hsum div.heute.blinkz{border-color:#4ade80;animation:tagz2 2.4s ease-in-out infinite}
+.hsum div.heute.blinkv{border-color:#ff6b81;animation:tagv2 2.4s ease-in-out infinite}
+
+.kl-box,.tiCard,.agDalSum,#agRegelBox,#kKfBox,.kfp{border-radius:16px}
+#regelBanner{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:90;background:var(--akz);color:#fff;font-weight:800;letter-spacing:.06em;padding:3px 16px;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:none;font-size:.8rem}
+#kRegelMeld{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:95;background:var(--akz);color:#fff;font-weight:700;padding:10px 20px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);font-size:1rem}
+
+/* Chart-Karten: einheitlich flach (15-Min- und 1-Min-Chart haben exakt denselben Hintergrund, kein Farbverlauf je nach Fensterbreite) */
+.karte.kmitte{background:var(--card)}
+
+/* Alle aktiven Knoepfe in der Chart-Leiste (auch "Platz") sind blau */
+.kctb .knopf.an,#kPlatzBtn.an{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:700}
+
+/* Knopf-Effekte: 1) aktive Knoepfe leuchten blau, 2) feiner Glanzverlauf, 3) beim Klicken druckt der Knopf ein */
+.kctb button,.ktfs button,.knopf{position:relative}
+.kctb button::before,.ktfs button::before,.knopf::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0) 58%);pointer-events:none}
+.kctb button.an,.ktfs button.an,.knopf.an,#kPlatzBtn.an{box-shadow:0 0 0 1px var(--akz),0 0 12px color-mix(in srgb,var(--akz) 70%,transparent)}
+.kctb button:hover:not(:active),.ktfs button:hover:not(:active),.knopf:hover:not(:active){box-shadow:0 6px 16px rgba(0,0,0,.32)}
+.kctb button.an:hover:not(:active),.ktfs button.an:hover:not(:active),.knopf.an:hover:not(:active){box-shadow:0 0 0 1px var(--akz),0 0 16px color-mix(in srgb,var(--akz) 85%,transparent),0 6px 16px rgba(0,0,0,.28)}
+.kctb button:active,.ktfs button:active,.knopf:active{transform:scale(.93) translateY(1px)!important;box-shadow:inset 0 3px 8px rgba(0,0,0,.4)!important;transition:transform .05s ease}
+.kctb button,.ktfs button,.knopf{transition:transform .14s ease,box-shadow .18s ease,background-color .18s ease}
+
+.tvIcon{vertical-align:-3px;margin-right:2px}
+
+/* Markt / Limit / Stop: abgerundeter Schalter (Pillenform) statt eckig */
+.ktabs{border:0;border-radius:999px;overflow:visible;background:var(--soft);padding:4px;gap:4px;box-shadow:inset 0 1px 4px rgba(0,0,0,.25)}
+.ktabs button{border-radius:999px;padding:6px 8px;background:transparent;color:var(--txt);transition:background-color .18s ease,box-shadow .18s ease,transform .12s ease}
+.ktabs button:hover:not(.an){background:color-mix(in srgb,var(--akz) 16%,transparent)}
+.ktabs button.an{background:var(--akz);color:#fff;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--akz) 65%,transparent),0 2px 6px rgba(0,0,0,.25)}
+.ktabs button:active{transform:scale(.94)}
+
+/* Alle Schalter (Reiter, Zeitrahmen, Kumulativ/Taeglich, Heute/Woche/Monat, Demo/Real ...) als abgerundete Pillen */
+.reiter,.kl-seg,.ktfs,.agmod{border:0;border-radius:999px;overflow:visible;background:var(--soft);padding:3px;gap:3px;box-shadow:inset 0 1px 4px rgba(0,0,0,.22)}
+.reiter button,.kl-seg button,.ktfs button,.agmod button{border-radius:999px}
+.reiter button:not(.an),.kl-seg button:not(.an),.ktfs button:not(.an),.agmod button:not(.an){background:transparent}
+.reiter button:not(.an):hover,.kl-seg button:not(.an):hover,.agmod button:not(.an):hover{background:color-mix(in srgb,var(--akz) 16%,transparent)}
+.reiter button.an,.kl-seg button.an,.agmod button.an{box-shadow:0 0 10px color-mix(in srgb,var(--akz) 55%,transparent),0 2px 5px rgba(0,0,0,.22)}
+#kPlatzBox{position:fixed;z-index:70;display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:.84rem}
+
+html.links #kZweiBtn{display:inline-block!important}
+
+.hsum div:not(.heute) b{transform-origin:left center}
+.hsum div:nth-child(2):not(.heute):hover b{transform:scale(1.2)}   /* Zahl waechst nach rechts statt ueber den linken Nachbarn */
+#mainK .kctb{position:relative;padding-right:46px;padding-top:10px}   /* Platz nach oben, damit die vergroesserte Hover-Taste mit Rahmen nicht abgeschnitten wird */
+#kTbTog:hover{transform:scale(1.2)}   /* waechst nur wenig, damit nichts abgeschnitten wird */
+#kTbTog{position:absolute;right:9px;top:9px;padding:0!important;font-size:.95rem;line-height:1;width:24px;min-width:0;height:24px;border-radius:50%;z-index:3}
+#mainK .kmitte.tbZu .kkopf{display:none}#mainK .kmitte.tbZu .kctb{overflow:hidden}#mainK .kmitte.tbZu .kctb>*:not(#kTbTog){margin-right:0}
+
+@media not all and (min-aspect-ratio:9/4){html:not(.links) #kPlatzBtn,html:not(.links) #kPlatzReg{display:none!important}}   /* Laptop: kein Platz-Knopf */
+.hsum div.heute b{color:#f8fafc}   /* 0 USD (weder Plus noch Minus) war dunkel auf dunkel */
+.hsum div.heute b.pos,.hsum div.heute b.gut{color:#4ade80}
+.hsum div.heute b.neg,.hsum div.heute b.schlecht{color:#ff6b81}
+@media (min-aspect-ratio:9/4){
+  /* Regel-Konto (kaum Inhalt links): der Kalender darf nie hoeher sein als seine Karte, sonst fehlt unten ein Teil des Monats */
+  #kKontoKarte,#kKontoKarte .inhalt,#kKontoKarte .kkcol,#kKontoKarte #kalBox{min-height:max-content}
+}
+.hsum div:nth-child(2):not(.heute) b{text-align:center;transform-origin:center center}
+.hsum div:nth-child(2):not(.heute):hover b{transform:scale(1.4)}   /* wie bei Heute: Zahl mittig und groesser */
+.hsum div:nth-child(2):not(.heute):hover b{transform:translateY(3px) scale(1.4)}   /* etwas tiefer: mittig zwischen "Offenes G/V" und Boxende */
+/* Weltraumblau mit Sternenhimmel: 1 Chart = ein Bild ueber alles, 2 Charts = zweimal nebeneinander */
+/* Smaragdgruen mit Sternennebel: aussen und im Chart */
+:root[data-theme="gruen"]{--kbg:linear-gradient(160deg,rgba(10,66,52,.5),rgba(3,30,23,.62))}
+:root[data-theme="gruen"] body{background:#03221b url(/s/smaragd.jpg) center center/cover no-repeat fixed}
+:root[data-theme="gruen"] body:has(#kDoppel.an){background-size:50% 100%;background-position:left top;background-repeat:repeat-x}
+:root[data-theme="gruen"] body>header,:root[data-theme="gruen"] .leiste{background:rgba(3,34,27,.55)}
+:root[data-theme="gruen"] .kcwrap{background:linear-gradient(rgba(1,18,14,.58),rgba(1,18,14,.58)),url(/s/smaragd.jpg) center center/cover no-repeat}
+html.links[data-theme="gruen"] body{background:transparent}
+/* Dunkellila mit demselben Sternennebel wie Smaragdgruen, violett: aussen und im Chart */
+:root[data-theme="lila"]{--kbg:linear-gradient(160deg,rgba(58,32,108,.5),rgba(20,10,42,.66))}
+:root[data-theme="lila"] body{background:#100820 url(/s/lila-scharf.jpg) center center/cover no-repeat fixed}
+:root[data-theme="lila"] body:has(#kDoppel.an){background-size:50% 100%;background-position:left top;background-repeat:repeat-x}
+:root[data-theme="lila"] body>header,:root[data-theme="lila"] .leiste{background:rgba(22,11,46,.55)}
+:root[data-theme="lila"] .kcwrap{background:linear-gradient(rgba(15,7,32,.58),rgba(15,7,32,.58)),url(/s/lila-scharf.jpg) center center/cover no-repeat}
+html.links[data-theme="lila"] body{background:transparent}
+/* Violettnebel: Farben aus dem Bild, aussen und im Chart */
+:root[data-theme="violett"]{--bg:#0b0412;--card:#1c0b2c;--txt:#f4ecfb;--mut:#bba3d3;--line:#4d2470;--soft:#2a1142;--akz:#a855e8;--ok:#4ade80;--rot:#ff3b57;--grau:#82679c;--warn:#fbbf24;--zahl:#fcf8ff;--gt:#4ade80;--rt:#ff3b57;--we:#120719;--fe:#66308f;--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#251c3a,#1a1429);--kr:20px;--kglow:0 18px 50px -28px rgba(168,85,232,.55)}
+:root[data-theme="violett"]{--kbg:linear-gradient(160deg,rgba(58,22,92,.5),rgba(14,6,24,.68))}
+:root[data-theme="violett"] body{background:#0b0412 url(/s/violett-scharf.jpg) center center/cover no-repeat fixed}
+:root[data-theme="violett"] body:has(#kDoppel.an){background-size:50% 100%;background-position:left top;background-repeat:repeat-x}
+:root[data-theme="violett"] body>header,:root[data-theme="violett"] .leiste{background:rgba(16,6,28,.52)}
+:root[data-theme="violett"] .kcwrap{background:linear-gradient(rgba(10,3,18,.55),rgba(10,3,18,.55)),url(/s/violett-scharf.jpg) center center/cover no-repeat}
+html.links[data-theme="violett"] body{background:transparent}
+/* Dunkellila Space: linke Seite wieder weich wie vorher, rechte Seite scharf */
+:root[data-theme="lila"] body:has(#kDoppel.an){background:url(/s/lila.jpg) left top/50% 100% no-repeat fixed,url(/s/lila-scharf.jpg) right top/50% 100% no-repeat fixed #100820}
+html.links[data-theme="lila"] .kcwrap{background:linear-gradient(rgba(15,7,32,.58),rgba(15,7,32,.58)),url(/s/lila.jpg) center center/cover no-repeat}
+/* Saphirblau: dieselben Farben wie Weltraumblau, ganz ohne Sterne */
+:root[data-theme="saphir"]{--bg:#060a24;--card:#0c1440;--txt:#eaeeff;--mut:#9aa8e0;--line:#27377f;--soft:#121d57;--akz:#5b8cff;--ok:#4ade80;--rot:#ff3b57;--grau:#6b78ad;--warn:#fbbf24;--zahl:#f5f7ff;--gt:#4ade80;--rt:#ff3b57;--we:#090f32;--fe:#3a4ca0;--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#17236a,#0a1038);--kr:20px;--kglow:0 18px 50px -30px rgba(91,140,255,.45)}
+/* Weltraumblau Space: derselbe Nebel wie Weltraumblau, aussen UND in den Charts */
+:root[data-theme="sterne"]{--bg:#060a24;--card:#0c1440;--txt:#eaeeff;--mut:#9aa8e0;--line:#27377f;--soft:#121d57;--akz:#5b8cff;--ok:#4ade80;--rot:#ff3b57;--grau:#6b78ad;--warn:#fbbf24;--zahl:#f5f7ff;--gt:#4ade80;--rt:#ff3b57;--we:#090f32;--fe:#3a4ca0;--font:"Geist","Geist Variable","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:linear-gradient(160deg,#17236a,#0a1038);--kr:20px;--kglow:0 18px 50px -30px rgba(91,140,255,.45)}
+:root[data-theme="sterne"]{--kbg:linear-gradient(160deg,rgba(18,28,86,.5),rgba(8,13,46,.6))}
+:root[data-theme="sterne"] body{background:#030a22 url(/s/space-nebel.jpg) center center/cover no-repeat fixed}
+:root[data-theme="sterne"] body:has(#kDoppel.an){background-size:50% 100%;background-position:left top;background-repeat:repeat-x}
+:root[data-theme="sterne"] body>header,:root[data-theme="sterne"] .leiste{background:rgba(8,13,46,.55)}
+:root[data-theme="sterne"] .kcwrap{background:linear-gradient(rgba(3,8,30,.55),rgba(3,8,30,.55)),url(/s/space-nebel.jpg) center center/cover no-repeat}
+html.links[data-theme="sterne"] body{background:transparent}
+/* "Sterne im Chart: Aus" (Space-Designs): Sterne nur aussen, Chart einfarbig */
+:root[data-theme][data-ruhig] .kcwrap{background:var(--card)}
+:root[data-theme="gruen"][data-ruhig] .kcwrap{background:#011c12}   /* Smaragd ohne Sterne: sattes, tiefes Gruen ohne Weissstich */
+/* Kalender: Maus auf einem Tag oder einer Wochensumme -> Zahlen groesser */
+.kalD>*,.kalW>*{transition:transform .12s ease}
+.kalD:hover{border-color:var(--akz);z-index:3}
+.kalD:hover b{transform:scale(1.35)}.kalD:hover small{transform:scale(1.15)}.kalD:hover>span:first-child{transform:scale(1.25);transform-origin:right top;color:var(--txt)}
+.kalW:hover b{transform:scale(1.25);transform-origin:right center}
+/* Gold-Marken-Meldungen oben links im Chart */
+#kMarken{position:absolute;left:8px;top:34px;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.kmk{font-size:.95rem;font-weight:800;color:#111;background:#fbbf24;padding:3px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.kmk.h{background:#fb923c;font-size:1.08rem;border:2px solid #fff}
+/* Take-Profit/Stop-Loss: bricht der Text um, beginnt die zweite Zeile buendig unter der ersten, nicht unter dem Haken */
+.tk .zeile>label.kchk{display:flex;align-items:flex-start;gap:5px;text-align:left}.tk .zeile>label.kchk input{flex:none}
+/* Einheiten, Take-Profit, Stop-Loss: Zahl in der Feldmitte, Pfeile ganz am rechten Rand (links und rechts gleich viel Platz) */
+.tk input#kUnits[type=number],.tk input#kTpT[type=number],.tk input#kSlT[type=number]{padding:4px 1px 4px 17px;text-align:center}
+/* dasselbe in den Zeilen Standard / Option: Zahl mittig, Pfeile ganz rechts */
+.tk .prow input[type=number],.prow input[type=number]{padding:2px 0 2px 1.05em;text-align:center}
+/* Verkauf / Kauf oben im Orderfeld: Wort und Kurs in der Mitte des Feldes */
+.tk .pr .pb{text-align:center;padding-top:10px;padding-bottom:10px}.tk .pr .pb small,.tk .pr .pb b{display:block;text-align:center}.tk .pr .pb small{font-size:.9rem;font-weight:700}.tk .pr .pb b{font-size:1.35rem}
+/* Orderfeld (17 und 49 Zoll gleich): Take-Profit / Stop-Loss in einer Zeile mit Feld und Kurs */
+@media (min-width: 900px){.tk .zeile>label.kchk{flex:none;white-space:nowrap}
+.tk .zeile>label.kchk+span{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0;white-space:nowrap}
+.tk input#kTpT[type=number],.tk input#kSlT[type=number]{width:5.4em}
+.tk .zeile>label.kchk+span small{min-width:0!important;font-size:.76rem;white-space:nowrap}}
+/* 17 und 49 Zoll: Einheiten-, Take-Profit- und Stop-Loss-Feld gleich breit und genau untereinander */
+@media (min-width: 900px){.tk .zeile>label.kchk,.tk .zeile>label[for=kUnits]{flex:0 0 96px;min-width:0}
+.tk .zeile>label[for=kUnits]+.mal{flex:1;justify-content:flex-start;gap:4px}.tk .zeile>label[for=kUnits]+.mal button{flex:0 0 28px}
+.tk input#kUnits[type=number],.tk input#kTpT[type=number],.tk input#kSlT[type=number]{width:87px;flex:0 0 87px;padding-left:15px}
+.tk .zeile>label.kchk+span{flex:1;justify-content:flex-start;padding-left:32px}}
+/* Wolken-Feld oben links im Chart */
+#kWolke{position:absolute;left:8px;top:34px;z-index:5;pointer-events:none;display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 90px)}
+#kWolke span{font-size:.8rem;font-weight:800;color:#fff;padding:2px 8px;border-radius:7px;white-space:nowrap}#kWolke span.g{background:var(--ok)}#kWolke span.r{background:var(--rot)}
+/* Kauf-/Verkauf-Knopf genauso hoch wie Break-Even, Alle schliessen usw. */
+.tk .gokn#kGo{min-height:calc(1.45rem + 22px);padding-top:6px;padding-bottom:6px}
+
+/* Zahl neben Trailing-Stop mittig wie die anderen Zahlenfelder, Pfeile ganz rechts */
+.tk input#kTrailT[type=number]{text-align:center;padding-left:17px!important;padding-right:1px!important}
+#kTrailT::-webkit-inner-spin-button{opacity:0;cursor:pointer}#kTrailT:hover::-webkit-inner-spin-button,#kTrailT:focus::-webkit-inner-spin-button{opacity:1}
+
+/* Alle offenen Positionen schliessen: wird groesser, wenn die Maus darueber ist */
+#kAlleOffen{transform-origin:right center;transition:transform .15s ease}#kAlleOffen:hover{transform:scale(1.18)}
+
+/* 17 Zoll: Kontostand und offenes G/V mittig; Heute-Gewinn/Verlust groesser */
+@media (max-aspect-ratio: 9/4){#kSum>div{align-items:center!important;text-align:center!important}#kSum>div>small,#kSum>div>b{text-align:center!important}}
+@media (min-width: 1200px) and (max-aspect-ratio: 9/4){#kSum>div.heute{min-width:138px}#kSum>div.heute>small{font-size:12.5px!important}#kSum>div.heute>b{font-size:24px!important;line-height:1.2}}
+
+/* 17 Zoll: Kontostand und offenes G/V etwas groesser, in der Hoehe mittig */
+@media (min-width: 1200px) and (max-aspect-ratio: 9/4){#kSum>div:not(.heute){justify-content:center;padding-top:1px!important;padding-bottom:1px!important}#kSum>div:not(.heute)>small{font-size:10.5px!important;line-height:1.2!important;margin:0!important}#kSum>div:not(.heute)>b{font-size:15.5px!important;line-height:1.2!important;margin:0!important}#kSum>div.heute{justify-content:center}}
+.tk .pr .pb>small{font-size:calc(.9em * var(--prf,1))!important;line-height:1.3}.tk .pr .pb>b{font-size:calc(1.35em * var(--prf,1))!important;line-height:1.3}
+.kt td.kdauer{font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums}
+#kPos .kt td,#kPos .kt th{padding-left:4px;padding-right:4px}
+/* Offene Positionen: eigener Rahmen, damit man sofort sieht, dass etwas laeuft */
+#kPos:has(table){border:2px solid var(--akz);border-radius:12px;padding:6px 8px;margin:6px 0;overflow-x:auto;box-shadow:0 0 12px color-mix(in srgb,var(--akz) 55%,transparent);background:color-mix(in srgb,var(--akz) 8%,transparent)}
+#kPos:has(table)::before{content:"● Position offen";display:block;font-weight:800;font-size:.85rem;color:#22c55e;margin:0 0 2px 6px;animation:kOffenPuls 1.6s ease-in-out infinite}
+@keyframes kOffenPuls{50%{opacity:.45}}
+@media (min-width:2200px){#kPos .kt td,#kPos .kt th{padding-left:6px;padding-right:6px}#kUnten:has(#kPos table) #kHist{padding:0 10px}}
+/* Kurs hinter Take-Profit und Stop-Loss im Orderfeld gut lesbar */
+#kTpP,#kSlP{margin-left:auto!important;font-size:1.05rem!important;font-weight:600;color:var(--mut)!important;font-variant-numeric:tabular-nums}
+/* Teilverkauf bei offener Position steht rechtsbuendig am Rand, die uebrigen Spalten teilen sich den Platz */
+#kPos .kt th:last-child,#kPos .kt td:last-child{width:1%;white-space:nowrap;text-align:right}
+#kPos .kt.messen th:last-child,#kPos .kt.messen td:last-child{width:auto}
+/* Scrollbalken: ueberall gleich breit (Seite, Chart-Bereich links/rechts, Listen) und in der Farbe des gewaehlten Designs */
+::-webkit-scrollbar{width:16px;height:16px;background:color-mix(in srgb,var(--soft) 80%,var(--bg))}
+::-webkit-scrollbar-track{background:color-mix(in srgb,var(--soft) 80%,var(--bg))}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--akz) 70%,var(--bg));border-radius:8px;border:3px solid color-mix(in srgb,var(--soft) 80%,var(--bg))}
+::-webkit-scrollbar-thumb:hover{background:var(--akz)}
+::-webkit-scrollbar-corner{background:color-mix(in srgb,var(--soft) 80%,var(--bg))}
+
+/* Kleine Luecken: Rand der Seite und Abstand Chart-Karte / Orderfeld nur 3-4 px; Chart bündig links, oben und unten (49 und 17 Zoll) */
+@media (min-width:1000px){
+body #mainK{padding:3px;gap:4px}
+#mainK .kmitte:not(.voll):not(:fullscreen){padding:0}
+#mainK .kmitte:not(.voll):not(:fullscreen)>:is(.kkopf,.agpos,#agWarn,.kfalt,.kunten){padding-left:9px;padding-right:9px}
+#mainK .kmitte:not(.voll):not(:fullscreen) .kkopf{padding-top:6px}
+#mainK .kmitte:not(.voll):not(:fullscreen) .kchart{padding-top:0}
+#mainK .kmitte:not(.voll):not(:fullscreen) .kkopf h2{margin-bottom:4px}
+}
+/* 49 Zoll: linke Seitenleiste (Konto, Start/Beenden) als abgerundete Karte, genau wie Chart-Karte und Orderfeld rechts */
+@media (min-aspect-ratio:9/4){
+  html:not(.links) body>header{left:3px;top:3px;bottom:3px;width:calc(var(--sbw) - 3px);border:1px solid var(--line);border-radius:var(--kr,14px);background:var(--kbg,var(--card));box-shadow:var(--kglow,none)}
+}
+/* A an der Preisskala ist AUS (Skala folgt dem Kurs nicht): deutlich blinken */
+#kAutoBtn:not(.an){color:#ff9800;border-color:#ff9800;animation:kOrdSanft 2.6s ease-in-out infinite}   /* wie der Knopf Orderfeld: gleicher Takt, gleiche Staerke */
+/* Tagesuebersicht im Verlauf: richtige Tabelle (Team, eigene Trades, Gesamt), passt sich der Bildschirmbreite an */
+.tsum{display:block;width:100%;max-width:96em;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid var(--line);border-radius:8px;overflow:auto hidden;font-size:1rem;background:var(--card)}
+.tsum .tz{display:grid;grid-template-columns:minmax(8.5em,1.4fr) minmax(4em,.6fr) minmax(9em,1.3fr) minmax(6.5em,.9fr) minmax(10em,1.4fr) minmax(10em,1.4fr) minmax(4.5em,.6fr) minmax(5.5em,.9fr)}
+.tsum .tz+.tz{border-top:1px solid var(--line)}
+.tsum .tz>span{text-align:right;padding:5px 10px;border-left:1px solid var(--line)}
+.tsum .tz>span:first-child{text-align:left;font-weight:700;border-left:0}
+.tsum .tk{background:color-mix(in srgb,var(--akz) 22%,transparent);font-weight:700}.tsum .tk .td{font-weight:800}
+.tsum .tg{background:color-mix(in srgb,var(--akz) 10%,transparent);font-weight:700;border-top-width:2px!important}
+/* kleinere Bildschirme (17 Zoll): schmalere Spalten, Summen und Zeitrahmen duerfen umbrechen, damit nichts abgeschnitten wird */
+@media(max-width:2199px){.tsum{max-width:none;font-size:.86rem;white-space:normal}.tsum .tz{grid-template-columns:1.5fr .6fr 1.3fr .9fr 1.25fr 1.25fr .65fr 1.1fr}.tsum .tz>span{padding:5px 6px;min-width:0}.tsum .tz b{white-space:nowrap}}
+@media(min-width:2200px){.tsum{font-size:1.3rem}.tsum .tz>span{padding:7px 16px}}
+.hk-signal{display:block;margin-top:2px;font-size:.75rem;font-weight:700;opacity:.8;white-space:nowrap}
+/* "Zurueck zum Chart": kleiner Knopf, der beim Runterscrollen durch Positionen und Verlauf immer unten im Bild bleibt */
+#kZumChartLeiste{display:none;position:fixed;transform:translateX(-50%);z-index:60}
+#kZumChartBtn{padding:5px 14px;font-size:.85rem;font-weight:800;background:var(--akz);color:#fff;border-color:var(--akz);box-shadow:0 2px 12px rgba(0,0,0,.55);white-space:nowrap}
+/* Orderfeld ausgeblendet (Knopf "Orderfeld"): der Chart nutzt die ganze Breite */
+body.kohne #mainK>section.tk{display:none}
+@media (min-width:1000px){body.kohne #mainK{grid-template-columns:minmax(0,1fr);grid-template-areas:"k2" "k5" "k3" "k4"}}
+@media (min-aspect-ratio:9/4){body.kohne #mainK{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"k2 k2 k2" "k5 k3 k4"}}
+html.links #kOrdBtn{display:none!important}
+#kOrdBtn:not(.an){border-color:#ff9800;animation:kOrdSanft 2.6s ease-in-out infinite}   /* Orderfeld ausgeblendet: Knopf pulsiert ruhig */
+@keyframes kOrdSanft{0%,100%{background:rgba(255,152,0,.08);box-shadow:0 0 0 0 rgba(255,152,0,0)}50%{background:rgba(255,152,0,.42);box-shadow:0 0 8px 1px rgba(255,152,0,.5)}}
+/* Orderfeld ausgeblendet = aufgeraeumter Chart: auch die Kopfleiste (17 Zoll oben) bzw. die Seitenleiste (49 Zoll links) verschwindet; derselbe Knopf holt alles zurueck */
+html body.kk.kohne>header{display:none}
+@media (min-aspect-ratio:9/4){body.kk.kohne{padding-left:0}body.kohne .kmitte.voll.mit-kopf{left:0}}
+
+/* Take-Profit-Stufen aktiv: nur die HOEHE der Verkaufen/Kaufen-Knoepfe sinkt (so hoch wie Break-Even), Breite bleibt wie vorher */
+body.kstufen .tk .pb{box-sizing:border-box;height:41px;padding:2px 10px;display:flex;flex-direction:column;justify-content:center}body.kstufen .tk .pb small{font-size:.66rem;line-height:1.05}body.kstufen .tk .pb b{font-size:1rem;line-height:1.1}
+
+/* TP-Stufen: feste Spalten, damit die Zeilen beim Aendern der Zahlen nicht springen; Eingaben stehen links direkt neben "TP n", Preis/Gewinn immer in einer festen Zeile darunter */
+.tk .kstz{display:grid;grid-template-columns:2.6em 1fr;column-gap:6px;align-items:center;margin:5px 0 7px}
+.tk .kstz>b{font-size:.9rem;color:var(--mut)}
+.tk .kstE{display:flex;align-items:center;gap:5px;justify-content:flex-start}
+.tk .kstE input[type=number]{width:5.4em;padding:3px 4px;text-align:center}.tk .kstE input[type=number]:nth-of-type(2){width:3.8em}
+.tk .kstE em{font-style:normal;font-size:.8rem;color:var(--mut);margin-right:4px}
+.tk .kstX{grid-column:2;display:block;min-height:1.2em;line-height:1.2;font-size:.75rem;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+
+/* ---------- Design "Profi" (PC): ruhig und sachlich, ohne Glanz, Leuchten und starkes Vergroessern. Alle anderen Designs bleiben, wie sie sind. ---------- */
+:root[data-theme="profi"]{--bg:#111317;--card:#191c22;--txt:#e7e9ee;--mut:#9aa1ad;--line:#2a2f38;--soft:#22262e;--akz:#3f7fe8;--ok:#3fbf7f;--rot:#e5566a;--grau:#737a86;--warn:#e0a83a;--zahl:#f4f5f7;--gt:#3fbf7f;--rt:#e5566a;--we:#14161b;--fe:#3a404b;--font:"Geist","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--kbg:var(--card);--kr:10px;--kglow:none;font-variant-numeric:tabular-nums;color-scheme:dark}
+:root[data-theme="profi"] :is(.knopf,.kctb button,.ktfs button)::before{display:none}
+:root[data-theme="profi"] :is(.knopf,.kctb button,.ktfs button,.reiter button,.kl-seg button,.agmod button,.ktabs button,#kPlatzBtn){border-radius:6px;box-shadow:none!important}
+:root[data-theme="profi"] :is(.reiter,.kl-seg,.ktfs,.agmod,.ktabs){border-radius:8px;box-shadow:none}
+:root[data-theme="profi"] .kctb button:hover,:root[data-theme="profi"] .ktfs button:hover{transform:none;box-shadow:none}
+:root[data-theme="profi"] .kctb{gap:6px}
+:root[data-theme="profi"] .kctb .knopf:not(#kTbTog){min-height:28px}
+:root[data-theme="profi"] .kctb .knopf.an{font-weight:600}
+/* Orderfeld: Verwalten-Knoepfe neutral, "Alle schliessen" abgesetzt am Ende */
+:root[data-theme="profi"] #kAkt .knopf{background:var(--soft)!important;border:1px solid var(--line)!important;border-radius:6px!important;color:var(--txt)!important;font-weight:600!important}
+:root[data-theme="profi"] #kAkt #kBtnAlle{order:9;grid-column:1/-1;margin-top:14px;background:transparent!important;border-color:var(--rot)!important;color:var(--rot)!important}
+.pfMenu{position:fixed;z-index:60;grid-template-columns:minmax(10rem,1fr) auto;gap:4px;align-content:start;overflow:auto;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.pfMenu>*{grid-column:1}.pfMenu>.knopf{text-align:left}.pfMenu>#kTonSetBtn{grid-column:2}.pfMenu>.kgrp{grid-column:1/-1}.pfMenu>.kgrp>.knopf:first-child{flex:1;text-align:left}
+.pfMenu .knopf.an{background:var(--akz);color:#fff;border-color:var(--akz)}
+button.pfVor{display:none}:root[data-theme="profi"] button.pfVor{display:block;width:100%;margin:6px 0 2px}:root[data-theme="profi"] #kPre:not(.auf){display:none}
+/* Profi: dezenter (kleinere Schrift in Werkzeugzeile und Meldungen) */
+:root[data-theme="profi"] .kctb .knopf,:root[data-theme="profi"] .ktfs button{font-size:.72rem!important;font-weight:500}
+:root[data-theme="profi"] .kctb .knopf:not(#kTbTog){min-height:24px;padding:1px 8px!important}
+:root[data-theme="profi"] .ktfs button{padding:2px 8px}
+:root[data-theme="profi"] .kctb .knopf.an,:root[data-theme="profi"] .ktfs button.an{font-weight:600}
+:root[data-theme="profi"] #kErinn{font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:6px;box-shadow:none;opacity:.88}
+:root[data-theme="profi"] .kmk{font-size:.74rem;font-weight:600;padding:2px 8px;border-radius:6px;box-shadow:none;opacity:.88}
+:root[data-theme="profi"] .kmk.h{font-size:.8rem;font-weight:700;border-width:1px}
+:root[data-theme="profi"] #kWolke span{font-size:.68rem;font-weight:600;padding:1px 6px;border-radius:5px;opacity:.88}
+:root[data-theme="profi"] .kmp{font-size:.74rem!important;font-weight:500}
+#pfMehrBtn{display:none}:root[data-theme="profi"] #pfMehrBtn{display:inline-block}:root[data-theme="profi"]:not(.pfMehr) .pfKopf{display:none!important}
+
+/* Profi: Verlauf flach und einheitlich */
+:root[data-theme="profi"] .tsum .tk,:root[data-theme="profi"] .tsum .tg,:root[data-theme="profi"] .kt tr.ktag td{background:var(--soft)}
+:root[data-theme="profi"] .tsum .tg{border-top-width:1px!important}
+:root[data-theme="profi"] .kt tr.ktag td{border-top-width:1px}
+:root[data-theme="profi"] .kt .seitem,:root[data-theme="profi"] .kt td.kpos{background:transparent!important;font-weight:600;font-size:inherit}
+:root[data-theme="profi"] .kt .seitem b{font-size:inherit;font-weight:700}
+:root[data-theme="profi"] .tsum{border-radius:6px}
+
+/* Leistung: je Kennzahl drei Zeilen (deine Trades, 12er-Team, Gesamt) */
+.kl-z{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.kl-z>span:first-child{font-size:.85rem}.kl-z .kl-s{grid-column:1/-1}.kl-t .kl-z b{font-size:1.25rem;margin:0;text-align:right}
+.kl-z.ges{border-bottom:0;border-top:2px solid var(--line)}.kl-z.ges>span:first-child{font-weight:700}

@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/s/ui-sync.js"></script>
+<title>Agenten-Übersicht</title>
+<script>/* Linker Chart (49 Zoll, "2 Charts"): hat eigene Einstellungen (Vorsatz L_) und sendet selbst NIE etwas ans Programm; Klicks fuehrt das rechte Fenster aus. */
+if(location.search.indexOf("links=1")>=0){window.KLINKS=true;document.documentElement.classList.add("links");
+  const P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem,vor={kTf:"15m",kTvf:"0",kSicht:"konto"};
+  P.getItem=function(k){const e=g.call(this,"L_"+k);if(e!==null)return e;return k in vor?vor[k]:g.call(this,k)};
+  P.setItem=function(k,v){s.call(this,"L_"+k,v)};P.removeItem=function(k){r.call(this,"L_"+k)};
+  const f=window.fetch.bind(window);window.fetch=(u,o)=>o&&o.method&&String(o.method).toUpperCase()!=="GET"?Promise.resolve(new Response('{"ok":false,"message":"Linker Chart sendet nicht selbst"}',{headers:{"Content-Type":"application/json"}})):f(u,o);
+  navigator.sendBeacon=()=>false;window.AudioContext=window.webkitAudioContext=undefined;window.confirm=()=>false;window.alert=()=>{};window.prompt=()=>null}
+</script>
+<link rel="stylesheet" href="/s/uebersicht.css">
+<script>(function(){try{var t=localStorage.getItem('thema');if(t==='cosmic'){t='sterne';localStorage.setItem('thema',t)}if(t==='light'||t==='dark'||t==='blau'||t==='gruen'||t==='sterne'||t==='saphir'||t==='lila'||t==='violett'||t==='profi'||t==='eigen'){document.documentElement.setAttribute('data-theme',t);if(t==='eigen'){var o=JSON.parse(localStorage.getItem('themaEigen')||'{}');for(var k in o)document.documentElement.style.setProperty('--'+k,o[k])}}}catch(e){}})()</script>
+</head><body>
+<header><div class="hnav"><span id="menueText" style="display:none">Demo-Konto</span><button id="vK" class="an" onclick="zeigeView('konto')"><span id="vKt">Demo-Konto</span><span class="vPfeil" id="vPfeil" onclick="kKontoMenue(event)" title="Untermenü: Hauptkonto oder 12er-Team KI">▾</span></button><div id="kKontoSub" style="display:none"><button id="kSubH" onclick="kKontoSetzen('haupt')">Hauptkonto</button><button id="kSubR" onclick="kKontoSetzen('regel')">12er-Team KI</button></div><button id="vA" onclick="zeigeView('scan')">Agenten-Scan</button><button id="vZ" onclick="zeigeView('zeit')">Zeitebenen</button></div>
+<div class="hstr" id="hStr" onclick="zeigeView('zeit')" title="Zeitebenen: Was sagt jede Ebene? Klick für die Details."><span class="hn">Zeitebenen werden geladen …</span></div>
+<div class="hsum" id="kSum"></div><div id="kAmpel" style="display:flex;flex-direction:column;gap:5px;align-self:stretch;margin-left:0;flex:0 0 auto"><button class="knopf" id="kAmpS" style="flex:1;padding:4px 10px;line-height:1.2;text-align:left;min-width:11.5rem;width:max-content;font-size:.82rem;white-space:nowrap" onclick="kAmpelLade(true)"><b>Zeitrahmen –</b><br><small style="color:#fff">lädt …</small></button></div>
+<div class="chips"><span style="display:none"><span class="chip" id="cSt"><i></i><span>bereit</span></span><span id="cPbT"></span></span><button class="knopf" id="themeBtn" onclick="themaMenue(event)" title="Design wählen: Hell, Dunkelgrau, Dunkelblau, Saphirblau, Blau Space, Smaragd Space, Dunkellila Space, Violett Space oder eigene Farben (dort auch ⚙ Farben anpassen)">Design</button><button class="knopf" onclick="buero('neustart')" title="Startet das Büro neu (z. B. nach einer Verbesserung). Offene Positionen bleiben erhalten.">↻ Neustart</button><button class="knopf" onclick="buero('beenden')" title="Beendet das Büro. Solange es aus ist, werden Stop-Loss und Take-Profit nicht überwacht.">⏻ Beenden</button></div></header>
+
+<div class="leiste">
+<div class="seg"><label><input type="radio" name="modus" value="demo" checked>Demo (gratis)</label><label><input type="radio" name="modus" value="real">Echt (kostet)</label></div>
+<span id="gruppen" style="display:contents"></span>
+<label class="klein">Kandidaten <select id="top"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
+<button class="knopf gross" id="bGo" onclick="starten()">▶ Markt scannen</button><button class="knopf" id="bStopp" onclick="stoppen()" style="display:none">■ Stopp nach diesem Kandidaten</button>
+<div class="phase" id="phase"></div></div>
+<div class="meld" id="mS"></div>
+
+<main id="mainA">
+<section class="karte" style="grid-area:f"><h2>Fortschritt</h2><div class="sub" id="fSub">Klick auf einen Agenten zeigt seine Aufgabe und seinen Bericht.</div>
+<div class="tabs" id="tabs"></div><div class="inhalt" id="tab"></div><div class="log" id="log"></div></section>
+
+<section class="karte" style="grid-area:e"><h2>Entscheidung</h2><div class="sub">Was die Agenten tun würden. Nichts wird gekauft oder verkauft, keine Anlageberatung.</div><div class="inhalt" id="ent"><div class="leer">Noch keine Entscheidung. Starte oben den Scan.</div></div></section>
+
+<section class="karte" style="grid-area:b"><h2>Aktueller Bericht</h2><div class="sub" id="bSub"></div><div class="inhalt rb" id="bericht"><div class="leer">Noch kein Bericht.</div></div></section>
+
+<section class="karte" style="grid-area:r"><h2>Vorfilter: Wo ist etwas los?</h2><div class="sub">Punkte 0 bis 100 (Trend, Schwung, Ausbruch, Volumen). ★ = bekommt die Agenten-Analyse. Klick zeigt Gründe.</div><div class="inhalt rang" id="rang"><div class="leer">Noch kein Scan.</div></div></section>
+</main>
+
+<main id="mainZ">
+<section class="karte" style="grid-area:t"><h2>Zeitebenen: Was sagt jede Ebene?</h2><div class="sub">Pro Zeitebene: Kaufen, Verkaufen oder Neutral nach festen Regeln, dazu die Wahrscheinlichkeit für hoch und runter und bis wohin der Kurs typisch läuft (aus der Kurshistorie dieser Zeitebene). Stop und Ziel sind 1,5 und 3 mal die übliche Schwankung.</div>
+<div class="zk"><select id="zMarkt" onchange="ladeZ()"></select><label class="klein">Blick nach vorn <select id="zH" onchange="ladeZ()"><option value="5">5 Kerzen</option><option value="10" selected>10 Kerzen</option><option value="20">20 Kerzen</option><option value="30">30 Kerzen</option></select></label><label class="haken" title="TradingView hält nur die Kerzen des offenen Charts. Für 1 Std bis 1 Woche schaltet das Büro den Chart alle 10 Minuten kurz um und stellt ihn zurück."><input type="checkbox" id="zUm" checked onchange="try{localStorage.setItem('zUm',this.checked?1:0)}catch(e){}ladeZ(true)"> Chart für große Ebenen kurz umschalten</label><button class="knopf" onclick="ladeZ(true)">Neu prüfen</button><span class="klein" id="zZeit"></span></div><div id="zMk" style="margin:-2px 0 8px"></div>
+<div class="inhalt" id="zTab"><div class="leer">Lade …</div></div></section>
+<section class="karte" style="grid-area:g"><h2>Gesamtbild</h2><div class="sub">Große Ebenen (Woche, Tag, 4 Std, 1 Std) geben die Richtung vor. Kleine (30, 15, 5, 3, 1 Min) zeigen das Timing.</div>
+<div class="inhalt"><div id="zGes"><div class="leer">Lade …</div></div>
+<div class="teamfeld"><h3>12er-KI-Team für diesen Chart</h3>
+<p class="klein">Das Team bekommt die Kerzen aus deinem TradingView-Chart: Haupt-Chart, dazu 15 Min zur Orientierung und 1 Std bis 1 Woche als großen Trend. Es entscheidet für die nächsten 10 Kerzen. Nichts wird gekauft oder verkauft.</p>
+<div class="zk"><label class="klein">Haupt-Chart <select id="tHaupt"><option value="1m" selected>1 Minute</option><option value="3m">3 Minuten</option><option value="5m">5 Minuten</option><option value="15m">15 Minuten</option></select></label>
+<div class="seg"><label><input type="radio" name="tm" value="demo" checked>Demo (gratis)</label><label><input type="radio" name="tm" value="real">Echt (kostet)</label></div>
+<button class="knopf gross" id="tGo" onclick="teamStart()">▶ Team starten</button></div>
+<div class="meld" id="tSt"></div><div id="tRes"></div></div></div></section>
+</main>
+
+<main id="mainK">
+<section class="karte tk" style="grid-area:k1"><div class="sub" id="kQuelle" style="display:none"></div>
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><select id="kMarkt" onchange="kMarktWechsel()" style="flex:1;min-width:0"></select><b id="kMarktPct" style="white-space:nowrap;font-size:.95rem"></b></div>
+<div class="inhalt">
+<div class="teamvor" id="kTeam"></div>
+<div class="pr"><button class="pb v" id="kV" onclick="kSeite('sell')"><small>Verkauf</small><b id="kBid">–</b></button><button class="pb k an" id="kK" onclick="kSeite('buy')"><small>Kauf</small><b id="kAsk">–</b></button></div>
+<div class="sp" id="kSpread" style="display:none"></div>
+<div class="ktabs"><button class="an" data-t="market" onclick="kTyp('market')">Markt</button><button data-t="limit" onclick="kTyp('limit')">Limit</button><button data-t="stop" onclick="kTyp('stop')">Stop</button></div>
+<div class="zeile" id="kPreisZ" style="display:none"><label for="kPreis">Preis</label><input type="number" id="kPreis" step="any" oninput="kRechne()"></div>
+<div class="zeile"><label for="kUnits">Einheiten <span id="kEinheit"></span></label><span class="mal"><button onclick="kStufe(-1)">−</button><input type="number" id="kUnits" step="any" min="0" oninput="kRechne();kUnitsMerken()"><button onclick="kStufe(1)">+</button></span></div>
+<div class="zeile" style="display:none"><span>Nötige Margin</span><b id="kNeed">–</b></div>
+<div class="zeile" style="display:none"><span>Verfügbare Margin</span><b id="kFrei">–</b></div>
+<div class="zeile" style="display:none"><span>Höchstens möglich</span><b id="kMax">–</b></div>
+<div class="klein" id="kMargRegel" style="display:none;margin:-2px 0 4px;text-align:right"></div>
+<div class="zeile"><span id="kTickL">Tick-Wert</span><b id="kTick">–</b></div>
+<div class="aus">
+<div class="zeile"><label class="kchk"><input type="checkbox" id="kTpOn" onchange="kRechne()"><span>Take-Profit</span></label><span><input type="number" id="kTpT" step="1" min="1" value="500" oninput="kRechne()" onchange="kSchritteSetzen()"> <small id="kTpP"></small></span></div>
+<div class="zeile kgew" id="kTpG" style="display:none"></div>
+<div class="zeile"><label class="kchk"><input type="checkbox" id="kStOn" onchange="kStUm()"><span>Take-Profit in Stufen aufteilen (bis 5)</span></label></div><div id="kStBox" style="display:none"></div>
+<div class="zeile"><label class="kchk"><input type="checkbox" id="kSlOn" checked onchange="kSlPflicht(this)"><span>Stop-Loss</span></label><span><input type="number" id="kSlT" step="1" min="1" value="300" oninput="kRechne()" onchange="kSchritteSetzen()"> <small id="kSlP"></small></span></div>
+<div class="klein" id="kSlWarn" style="display:none;color:var(--rot,#ef4444);margin:-2px 0 4px"></div>
+<div class="zeile kgew" id="kSlG" style="display:none"></div>
+<div class="zeile kgew" id="kCrv" style="display:none"></div>
+<div id="kPre" class="prows"></div><div class="klein" style="display:none;margin:4px 0"><a href="#" onclick="kPresetsAlle();return false" title="Rechnet Standard, Option 2 und Option 3 dieses Marktes in gleichen Prozent-Abständen auf alle anderen Märkte um, das CRV bleibt gleich">Diese Werte auf alle Märkte übertragen (gleiches CRV)</a></div></div>
+<button class="gokn" id="kGo" onclick="kOrder()">Kauf</button>
+<div class="kmeld" id="kMeld"></div>
+<div id="kAkt" style="display:none;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button id="kBtnBE" class="knopf" style="padding:11px 6px;font-size:1rem;background:#2563eb;border:0;border-radius:12px;color:#fff;font-weight:700" onclick="kBreakEven()" title="Setzt den Stop aller Positionen DIESES Marktes, die im Plus stehen, auf den Einstiegskurs.">Break-Even</button><button id="kBtnOrd" class="knopf" style="padding:11px 6px;font-size:1rem;background:#6b7280;border:0;border-radius:12px;color:#fff;font-weight:700" onclick="kOrdLoesch()" title="Löscht alle wartenden Limit- und Stop-Orders.">Orders löschen</button><button id="kBtnP50" class="knopf" style="padding:11px 6px;font-size:1rem;background:#f97316;border:0;border-radius:12px;color:#fff;font-weight:700" onclick="kHalb(50)" title="Schließt die Hälfte jeder offenen Position DIESES Marktes.">50 % schließen</button><button id="kBtnP25" class="knopf" style="padding:11px 6px;font-size:1rem;background:#f97316;border:0;border-radius:12px;color:#fff;font-weight:700" onclick="kHalb(25)" title="Schließt 25 % jeder offenen Position DIESES Marktes.">25 % schließen</button><button id="kBtnP75" class="knopf" style="padding:11px 6px;font-size:1rem;background:#f97316;border:0;border-radius:12px;color:#fff;font-weight:700" onclick="kHalb(75)" title="Schließt 75 % jeder offenen Position DIESES Marktes.">75 % schließen</button><button id="kBtnAlle" class="knopf" style="padding:11px 6px;font-size:1rem;background:var(--rot);border:0;border-radius:12px;color:#fff;font-weight:700" onclick="kAlleZu()" title="Schließt alle offenen Positionen aller Märkte.">Alle schließen</button><div style="display:contents"><button id="kBtnTR" class="knopf" style="white-space:nowrap;overflow:hidden;padding:11px 6px;font-size:1rem;background:#7c3aed;border:0;border-radius:12px;color:#fff;font-weight:700" onclick="kTrailing(true)" title="Trailing Stop: Der Stop folgt dem Kurs im eingestellten Abstand (in Ticks) und wird nur nachgezogen, nie zurückgesetzt. Gilt für alle Positionen DIESES Marktes.">Trailing Stop</button><div id="kTrBox" style="display:flex;gap:6px;align-items:stretch;min-width:0"><input id="kTrailT" type="number" min="10" step="10" value="50" style="flex:1 1 auto;width:100%;min-width:0;padding:9px 4px;font:inherit;font-size:1rem;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--txt);text-align:center" title="Abstand in Ticks, in 10er-Schritten (Gold: 1 Tick = 0,1 Punkte, 50 Ticks = 5 Punkte)" onchange="kTrailStep(0)"><button class="knopf" style="padding:9px 10px;font-size:.9rem;border-radius:12px" onclick="kTrailing(false)" title="Trailing Stop bei den Positionen dieses Marktes ausschalten (der Stop bleibt, wo er gerade steht).">aus</button></div></div></div>
+</div></section>
+
+<section class="karte kmitte" style="grid-area:k2"><div class="kkopf"><div class="kkzeile"><h2>Konto <span class="klein">· Spielgeld, keine Verbindung zu einem Broker</span></h2><span class="agbar" id="agBar"><span class="agmod" id="agMod" title="Demo: Beispieltexte, gratis. Echt: die KI analysiert wirklich (kostet ein paar Cent je Lauf). Gehandelt wird immer nur mit Spielgeld."><button data-m="demo" onclick="agModus('demo')">Demo</button><button data-m="real" onclick="agModus('real')">Echt</button></span><span class="agmod" id="agPb" title="Playbook aus: Das Team urteilt allein aus Kerzen, Indikatoren und Nachrichten. Playbook an: Es bekommt zusätzlich dein Playbook und den Stand deines Golden-EMA-Dashboards als Wissen."><button data-p="aus" onclick="agPlaybook(false)">Playbook aus</button><button data-p="an" onclick="agPlaybook(true)">Playbook an</button></span><label class="agsw" title="12er-Team ein- oder ausschalten"><input type="checkbox" id="agAn" onchange="agSchalten()"><i></i></label><b>Team</b> <span class="klein" id="agTxt">aus</span> <button class="knopf" id="agZ" style="padding:2px 10px;font-size:.8rem" onclick="agPop(event)">⚙ Team-Einstellungen</button></span></div>
+</div>
+<div class="agwarn" id="agWarn" style="display:none"></div>
+<div class="kchart"><div class="kctb"><div class="ktfs" id="kTfs"></div><button class="knopf" id="kPosBtn" style="padding:2px 10px;font-size:.8rem" onclick="kZuPositionen()" title="Springt zu den offenen Positionen und dem Verlauf (Eröffnet, Dauer, wie beendet). Zurück zum Chart: wieder nach oben scrollen.">Positionen und Verlauf ↓</button><button class="knopf an" id="kOrdBtn" style="padding:2px 10px;font-size:.8rem" onclick="kOrdKlick()" title="Aufgeräumter Chart: blendet das Orderfeld rechts und die Kopfleiste (oben bzw. links) aus. Noch ein Klick holt alles zurück.">🧾 Orderfeld</button><span class="kgrp"><button class="knopf" id="kMesBtn" style="padding:2px 10px;font-size:.8rem" onclick="kMessKlick()" title="Messen: Ziehe im Chart von einem Punkt zum anderen, in jede Richtung. Du siehst Ticks, Punkte, Prozent, Kerzen und Zeit. Auch mit gedrückter Umschalt-Taste (Shift) möglich. Esc löscht die Messung.">Messen</button><button class="knopf" id="kVierBtn" style="padding:2px 10px;font-size:.8rem" onclick="kVierKlick()" title="Viereck zeichnen: im Chart von einer Ecke zur anderen ziehen (oder zweimal klicken). Rand anfassen verschiebt, Ecken ändern die Größe, Entf oder der Papierkorb löscht. Einstellen: Viereck anklicken, dann in der kleinen Leiste darüber auf das Zahnrad.">Viereck</button><button class="knopf" id="kKreisBtn" style="padding:2px 10px;font-size:.8rem" onclick="kVierKlick('kreis')" title="Kreis zeichnen: im Chart schräg aufziehen (oder zweimal klicken). Rundung anfassen verschiebt, anklicken und an den Eckpunkten ziehen ändert die Größe, Entf oder der Papierkorb löscht. Einstellen: Kreis anklicken, dann in der kleinen Leiste darüber auf das Zahnrad. Ein Kreis ist nur in der Zeitebene sichtbar, in der du ihn gezeichnet hast.">◯ Kreis</button><button class="knopf" id="kRueckBtn" style="padding:2px 10px;font-size:.8rem;opacity:.4" onclick="kRueck()" disabled title="Rückgängig: bringt die zuletzt gelöschte Messung, das gelöschte Viereck oder den gelöschten Kreis zurück (auch mit Strg+Z).">↶</button></span><button class="knopf" id="kVollBtn" style="padding:2px 10px;font-size:.8rem" onclick="kVollbild()" title="Chart im Vollbild. Mit Esc oder dem Knopf wieder verkleinern.">Vollbild</button><span class="kgrp"><button class="knopf" id="kSessBtn" style="padding:2px 10px;font-size:.8rem" onclick="kSessKlick()" title="Handelssitzungen Asia, London und New York als Kästen vom Hoch bis zum Tief (deutsche Zeit) ein- oder ausblenden. Bis zum 1-Stunden-Chart.">Sessions</button><button class="knopf" id="kSessZahn" style="padding:2px 8px;font-size:.8rem" onclick="kSessEinst(event)" title="Sessions einstellen: Zeiten, Farben, Deckkraft">⚙</button></span><button class="knopf" id="kWolkBtn" style="padding:2px 10px;font-size:.8rem" onclick="kWolkKlick()" title="Dreiecke gegen die Farbe der Wolke (EMA 9/21) ausblenden: grüne Dreiecke in der roten Wolke und rote Dreiecke in der grünen Wolke verschwinden (kleine und große).">Nur mit Wolke</button><button class="knopf" id="kPiepBtn" style="padding:2px 10px;font-size:.8rem" onclick="kPiepKlick()" title="Piepton (5 mal in ca. 10 Sekunden), wenn nach dem kleinen Dreieck ein großes Dreieck in der Farbe der Wolke (EMA 9/21) kommt (rote Wolke = rotes Dreieck, grüne Wolke = grünes Dreieck). Einmal irgendwo in die Seite klicken, sonst blockiert der Browser den Ton.">Ton</button><button class="knopf" id="kTonSetBtn" style="padding:2px 8px;font-size:.8rem" onclick="kTonZeigen(event)" title="Töne einstellen: Lautstärke, Dauer, einzeln an oder aus">⚙</button><button class="knopf" id="kPlatzBtn" style="padding:2px 10px;font-size:.8rem" onclick="kPlatzKlick()" title="Platz links frei: schiebt die Charts etwas nach rechts, damit ein kleines Video-Fenster (z. B. YouTube) links nichts verdeckt. Noch einmal klicken: Charts nehmen wieder den ganzen Platz."><svg class="tvIcon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="2.5" y="5" width="19" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17.5V21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 8.8v5l4.2-2.5z" fill="currentColor"/></svg> Platz</button><button class="knopf" id="kPlatzReg" style="padding:2px 8px;font-size:.8rem" onclick="kPlatzMenue(event)" title="Platz einstellen">⚙</button><button class="knopf" id="kZonBtn" style="padding:2px 10px;font-size:.8rem" onclick="kZonKlick()" title="Support- und Resistance-Zonen: die HTF-Zonen (30 Minuten) aus deinem TradingView-Chart. Türkis = Support, orange = Resistance.">Zonen</button><button class="knopf" id="kZ4Btn" style="padding:2px 10px;font-size:.8rem" onclick="kZ4Klick()" title="4-Stunden-Support und -Resistance ein- oder ausblenden">4h-Zonen</button><button class="knopf" id="kKfBtn" style="padding:2px 10px;font-size:.8rem" onclick="kKfZeigen(event)" title="Kerzenfarben ändern: Vorlagen ausprobieren oder eigene Farben für Long und Short wählen.">Kerzen</button><button class="knopf" id="kZweiBtn" style="padding:2px 10px;font-size:.8rem" onclick="kZweiKlick()" title="Zwei Charts nebeneinander: links ein zweiter Chart (Start: 15 Min), rechts dein Chart. Handeln geht in beiden, mit dem Orderfeld rechts außen">2 Charts</button><button class="knopf" id="kIndBtn" style="padding:2px 10px;font-size:.8rem" onclick="kIndKlick()" title="Golden EMA ein/aus: EMA 9/15/21 mit Wolke, EMA 100/200 mit Band, VWAP und Scalp-Signale">Golden EMA</button><button class="knopf" id="kAlmaBtn" style="padding:2px 10px;font-size:.8rem" onclick="kAlmaKlick()" title="Golden EMA ein/aus: EMA 9/15/21 mit Wolke, EMA 100/200 mit Band, VWAP und Scalp-Signale">Golden ALMA</button><button class="knopf" id="kDalBtn" style="padding:2px 10px;font-size:.8rem" onclick="kDalKlick()" title="Golden DAL V8.1 ein/aus: kleine Dreiecke auf Kerzen ohne Docht, große Dreiecke bei der Aktivierung (grün Long, rot Short). Ohne Trade-Linien.">Golden DAL</button><button class="knopf" id="kTvfBtn" style="padding:2px 10px;font-size:.8rem" onclick="kTvfKlick()" title="Folgt TradingView: Wenn du in TradingView den Markt oder die Zeitebene deines RECHTEN Charts (zweites Fenster) änderst, geht dieser Chart mit. Das linke Fenster bleibt frei.">Folgt TradingView</button><button class="knopf" id="kTagBtn" style="padding:2px 10px;font-size:.8rem" onclick="kTagSchloss()" title="Tagesverlust-Grenze: Schloss zu = aktiv, offen = aus. Klick schaltet um.">🔓 Tageslimit</button><button class="knopf" id="kTagSet" style="padding:2px 8px;font-size:.8rem" onclick="kTagEditor()" title="Maximalen Tagesverlust einstellen (z. B. 600)">✎</button><button class="knopf" id="kBeBtn" style="padding:2px 10px;font-size:.8rem" onclick="kBeSchalter()" title="Break-even-Automatik dieses Marktes: Ist die Position um den eingestellten Betrag im Plus, wandert der Stop einmalig auf den Einstieg plus Puffer. Klick schaltet um.">BE-Auto</button><button class="knopf" id="kBeSet" style="padding:2px 8px;font-size:.8rem" onclick="kBeEditor()" title="Break-even-Automatik einstellen (je Markt): Betrag in R, Ticks oder Dollar und Puffer">✎</button><button class="knopf" id="kLvBtn" style="padding:2px 10px;font-size:.8rem" onclick="kLvKlick()" title="Hoch und Tief von Vortag, Vorwoche und Vormonat, mit den Farben aus deinem TradingView">Hoch/Tief</button><button class="knopf" id="kFrBtn" style="display:none;padding:2px 10px;font-size:.8rem" onclick="kFrKlick()" title="Zeigt zusätzlich die Hoch/Tief-Niveaus des anderen Marktes (Spot zeigt die vom Future, Future die vom Spot), gestrichelt und mit Herkunft beschriftet">Futures-Niveaus</button><span class="klein" id="kCInfo"></span><button class="knopf" id="kTvBtn" style="display:none;padding:2px 10px;font-size:.8rem;border-color:var(--akz)" onclick="kTvStellen()"></button><span class="kgrp" id="kTvLive" title="Stellt den 1-Min-Chart in TradingView auf diesen Markt um (dein Abo erlaubt nur zwei Charts). Das andere Fenster ist dann im 1-Min nicht mehr live."><button class="knopf" data-m="GC=F" style="padding:2px 10px;font-size:.8rem" onclick="kTvLive('GC=F')">Spot live</button><button class="knopf" data-m="MGC=F" style="padding:2px 10px;font-size:.8rem" onclick="kTvLive('MGC=F')">Mikro live</button></span>
+</div>
+<div class="appop" id="agPopF" style="display:none" onclick="event.stopPropagation()">
+<div class="aph"><b>12er-Team im Demo-Konto</b><button class="knopf" style="padding:0 9px" onclick="agPop(event)">✕</button></div>
+<div class="klein" style="margin-bottom:6px">Das Team schaut auf den Markt, der in deinem TradingView-Chart offen ist, und handelt im Spielgeld-Konto.</div>
+<div class="apz"><span>Zeitebene</span><select id="agH" onchange="agSpeichern()"><option value="1m">1 Minute</option><option value="3m">3 Minuten</option><option value="5m">5 Minuten</option><option value="15m">15 Minuten</option></select></div>
+<div class="apz"><span>Neuer Lauf alle (Min.)</span><input type="number" id="agI" min="1" max="240" step="1" onchange="agSpeichern()"></div>
+<div class="apz"><span>Modus</span><select id="agM" onchange="agSpeichern()"><option value="demo">Demo (Test, gratis)</option><option value="real">Echt (kostet Geld)</option></select></div>
+<div class="apz"><span>Höchstens Läufe pro Tag</span><input type="number" id="agMax" min="1" max="500" step="1" onchange="agSpeichern()"></div>
+<div class="aph2">Handel</div>
+<div class="apz"><span>Menge je Trade</span><select id="agSm" onchange="agSmWahl();agSpeichern()"><option value="risk">Nach Risiko (Empfehlung)</option><option value="fest">Feste Menge</option></select></div>
+<div class="apz" id="agRpZ"><span>Risiko pro Trade <small>(% vom Konto)</small></span><input type="number" id="agRp" min="0.05" max="10" step="0.05" onchange="agSpeichern()"></div>
+<div class="apz" id="agEZ"><span>Feste Menge <small id="agEh"></small></span><input type="number" id="agE" min="0.01" step="any" onchange="agSpeichern()"></div>
+<div class="klein" id="agSmH"></div>
+<div class="apz"><span>Offene Trades höchstens</span><input type="number" id="agO" min="1" max="10" step="1" onchange="agSpeichern()"></div>
+<div class="klein">1 = nur ein Trade gleichzeitig. Mehr = mehrere dürfen offen sein.</div>
+<div class="aph2">Tagesgrenzen (0 = aus)</div>
+<div class="apz"><span>Tagesziel Gewinn <small class="agW"></small></span><input type="number" id="agZiel" min="0" step="any" onchange="agSpeichern()"></div>
+<div class="apz"><span>Verlustgrenze <small class="agW"></small></span><input type="number" id="agVer" min="0" step="any" onchange="agSpeichern()"></div>
+<label class="klein" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="agZu" onchange="agSpeichern()"> Dann auch offene Team-Positionen schließen</label>
+<div class="klein">Wird eine Grenze erreicht, pausiert das Team bis morgen. Es zählen nur die Trades des Teams (abgeschlossen plus offener Gewinn/Verlust). Deine eigenen Trades zählen nicht.</div>
+<div class="aph2">Golden DAL traden</div>
+<div id="agRegelBox"><div class="agRegelKopf" id="agRegelKopf"></div>
+<div class="agRegelKonto" id="agRegelKonto">12er-Team KI: lädt …</div>
+<div class="apz"><span>Regel</span><select id="agDal_regel" onchange="agSpeichern()"><option value="dal">Standard (Golden DAL mit Zonen usw.)</option><option value="wolken">Wolken-Regel (15 Min + 1 Min)</option></select></div>
+<div class="klein">Wolken-Regel: Eine rote Wolke im 15-Minuten- und im 1-Minuten-Chart plus ein rotes großes Dreieck im 1-Minuten-Chart = Short (grün = Long). Fester Stop, kein Ziel. Der Trade endet, sobald die 1-Minuten-Wolke die Farbe wechselt (die 15-Minuten-Wolke zählt nur beim Einstieg). Zonen, Sessions und die anderen Filter gelten dabei nicht. Höchstens ein Trade gleichzeitig. Stop in Ticks stellst du unten bei „Stop“ ein.</div>
+<div class="agDalSum" id="agDalSum"></div></div>
+<label class="klein sgw"><input type="checkbox" id="agDal_an" onchange="agSpeichern()"> Jede Aktivierung (großes Dreieck) automatisch handeln</label>
+<label class="klein sgw"><input type="checkbox" id="agDal_nur" onchange="agSpeichern()"> <b>Nur Golden DAL:</b> Die zwölf Agenten treffen keine eigenen Trades (spart auch die Kosten)</label>
+<label class="klein sgw"><input type="checkbox" id="agDal_wolke" onchange="agSpeichern()"> Nur in Richtung der EMA-Wolke (grün = nur Long, rot = nur Short)</label>
+<label class="klein sgw"><input type="checkbox" id="agDal_mehr" onchange="agSpeichern()"> Auch handeln, wenn schon ein Golden-DAL-Trade offen ist (mehrere Trades gleichzeitig, mehr Risiko)</label>
+<label class="klein sgw"><input type="checkbox" id="agDal_ses" onchange="agSpeichern()"> Nur in den Sessions handeln (Asia 2 bis 8, London 8 bis 14, New York 14 bis 22 Uhr Berliner Zeit; nachts 22 bis 2 Uhr nicht)</label>
+<label class="klein sgw"><input type="checkbox" id="agDal_gold" onchange="agSpeichern()"> Nur Gold handeln (empfohlen: die Tick-Werte sind auf Gold zugeschnitten)</label>
+<div class="apz"><span>30-Minuten-Zonen</span><select id="agDal_zonen" onchange="agSpeichern()"><option value="aus">Aus</option><option value="sperren">Richtung sperren (ohne Zone beide frei)</option><option value="nur">Nur an Zonen handeln (ohne Zone kein Trade)</option></select></div>
+<div class="klein">Richtung sperren: Berührt der Kurs eine Zone (Docht oder Kerzenkörper reicht), gilt sie als scharf: An einer Resistance wird das nächste rote Dreieck (Short) gehandelt, an einem Support das nächste grüne (Long). Nach einem Trade braucht es eine neue Berührung. Ohne Zone sind beide Richtungen frei. Nur an Zonen handeln: Ohne Berührung gibt es keinen Trade.</div>
+<div class="apz"><span>Berührung gilt höchstens <small>(Kerzen, 0 = bis zum nächsten Dreieck)</small></span><input type="number" id="agDal_zk" min="0" max="300" step="1" onchange="agSpeichern()"></div>
+<label class="klein sgw"><input type="checkbox" id="agDal_b" onchange="agSpeichern()"> <b>Zusätzliches Signal:</b> Strich + Blase + kleines Dreieck vor dem großen Dreieck</label>
+<div class="apz"><span>… höchstens <small>(Kerzen zurück)</small></span><input type="number" id="agDal_bk" min="1" max="300" step="1" onchange="agSpeichern()"></div>
+<div class="klein">Eigener Einstieg, <b>ohne</b> Zonenregel: Das große Dreieck wird gehandelt, wenn innerhalb der eingestellten Kerzen davor alle drei in der gleichen Richtung da waren: der senkrechte Strich (100 kreuzt 200), die Scalp-Blase (grün oder blau, nicht grau) und ein kleines Dreieck. Die Reihenfolge ist egal. Nach einem Trade zählen nur neue Ereignisse. Gilt zusätzlich zur Zonenregel: Ein Trade entsteht, wenn <b>eines</b> der beiden Signale erfüllt ist.</div>
+<div class="apz"><span>Zeitebene</span><select id="agDal_tf" onchange="agSpeichern()"><option value="1m">1 Minute</option><option value="3m">3 Minuten</option><option value="5m">5 Minuten</option><option value="15m">15 Minuten</option></select></div>
+<div class="apz"><span>Richtung</span><select id="agDal_seiten" onchange="agSpeichern()"><option value="beide">Long und Short</option><option value="long">Nur Long</option><option value="short">Nur Short</option></select></div>
+<div class="apz"><span>Stop <small>(Ticks)</small></span><input type="number" id="agDal_stop" min="10" step="10" onchange="agSpeichern()"></div>
+<div class="apz"><span>Ziel 1 <small>(Ticks)</small></span><input type="number" id="agDal_t1" min="10" step="10" onchange="agSpeichern()"></div>
+<div class="apz"><span>Anteil bei Ziel 1 <small>(%)</small></span><input type="number" id="agDal_pct1" min="0" max="100" step="5" onchange="agSpeichern()"></div>
+<div class="apz"><span>Ziel 2 <small>(Ticks)</small></span><input type="number" id="agDal_t2" min="10" step="10" onchange="agSpeichern()"></div>
+<div class="apz"><span>Stop danach auf Einstieg + <small>(Ticks)</small></span><input type="number" id="agDal_be" min="0" step="10" onchange="agSpeichern()"></div>
+<div class="klein">Feste Regel ohne Sprachmodell, kostet nichts. Das Team handelt nur die Aktivierung, nicht schon die Kerze ohne Docht. Es gibt höchstens eine Golden-DAL-Position gleichzeitig. Die Werte stehen auf deiner Strategie V8.1 (Stop 350, Ziele 600 und 900, danach Stop auf Einstieg + 300). Tagesziel, Verlustgrenze und „Offene Trades höchstens" gelten auch hier.</div>
+<div class="aph2">Diese Signale darf das Team nutzen</div>
+<label class="klein sgw"><input type="checkbox" id="agSg_vwap" onchange="agSpeichern()"> VWAP (Kurs über oder unter dem Tages-VWAP)</label>
+<label class="klein sgw"><input type="checkbox" id="agSg_wolke" onchange="agSpeichern()"> EMA-Wolke 9/15/21 (grün oder rot)</label>
+<label class="klein sgw"><input type="checkbox" id="agSg_band" onchange="agSpeichern()"> Band EMA 100/200 (Farbe und Lage des Kurses)</label>
+<label class="klein sgw"><input type="checkbox" id="agSg_scalp" onchange="agSpeichern()"> Scalp-Signale (KAUF und VERKAUF)</label>
+<label class="klein sgw"><input type="checkbox" id="agSg_dal" onchange="agSpeichern()"> Golden DAL (Dreiecke bei der Aktivierung)</label>
+<div class="klein">Das Team bekommt die gewählten Signale als Information, auch die Positions-Verwaltung. Alle aus: Es arbeitet wie bisher.</div>
+<div class="kmeld" id="agMeld"></div>
+<div class="aph2">Letzte Läufe</div><div id="agLog" class="klein"></div>
+</div>
+<div class="kcwrap" id="kCW"><canvas id="kCv"></canvas><div class="kchov" id="kChov"></div><div id="kErinn" title="Erinnerung: gleich beginnt eine neue Kerze"></div><div id="kMeldPlatz"></div><div class="kuhr" id="kUhr"></div><button class="klive" id="kLive" onclick="kZurueckLive()" title="Zurück zum aktuellen Kurs (Zoom bleibt)">»</button><div class="kzoom kzp"><button id="kPLBtn" title="Preislinien dieses Marktes einstellen: Abstand und Dicke (z. B. Gold alle 100, Bitcoin alle 1000)" onclick="kPLZeigen(event)">⚙</button><button id="kPLinBtn" class="kzlin" title="Waagerechte Preislinien im Chart ein- oder ausschalten (die Preise an der Skala bleiben)" onclick="kPLinWechsel()">Preis</button><i class="kzbr"></i><button title="Preis-Skala vergrößern (Kerzen höher)" onclick="kZoom('p',1)">+</button><button title="Preis-Skala verkleinern" onclick="kZoom('p',-1)">−</button><button id="kAutoBtn" title="Autoscale: Die Preisskala passt sich automatisch dem Kurs an und folgt ihm. Ein Klick schaltet das aus oder wieder an. Zoomen oder Verschieben schaltet es aus." onclick="kAutoKlick()">A</button></div><div class="kzoom kzt"><button title="Zeit strecken (Kerzen breiter)" onclick="kZoom('t',1)">+</button><button title="Zeit stauchen (mehr Kerzen)" onclick="kZoom('t',-1)">−</button><button id="kZLinBtn" class="kzlin" title="Senkrechte Zeitlinien im Chart (Stunde, 4 Stunden, Tag) ein- oder ausschalten" onclick="kZLinWechsel()">Zeit</button></div></div></div>
+<div class="agpos leer" id="agPosBar" style="display:none"></div>
+<div class="kfalt" id="kFalt" onclick="kFalten()"><b id="kFaltPfeil">▾</b> <span>Positionen und Verlauf</span> <span class="klein" id="kFaltInfo"></span></div>
+<div class="inhalt kunten" id="kUnten">
+<h2 style="font-size:.95rem;margin:6px 0">Offene Positionen <button class="knopf" id="kAlleOffen" style="float:right;padding:2px 10px" onclick="kAlleZu()">Alle offenen Positionen schließen</button></h2>
+<div id="kZumChartLeiste"><button class="knopf" id="kZumChartBtn" onclick="kZumChart()" title="Springt zurück zum Chart">↑ Zurück zum Chart</button></div>
+<div id="kPos"></div>
+<div id="kOrd"></div>
+<h2 style="font-size:.95rem;margin:14px 0 4px">Verlauf <span class="klein" id="kStat"></span></h2>
+<div id="kHist"></div>
+<div class="log" id="kLog"></div>
+</div></section>
+
+<section class="karte ks" style="grid-area:k5" id="kLeistung"><h2>Leistung <span class="klein" id="klSub"></span></h2>
+<div class="inhalt" style="display:block;overflow:visible;grid-template-columns:none">
+<div class="kl-tiles" id="klTiles"></div>
+<div class="kl-row"><div class="kl-box"><h3><span>Kompass-Score <span class="klein" title="Mittelwert aus sechs Werten, je 0 bis 100: Gewinnrate, Max. Drawdown (100 = keiner, 0 = 20 % oder mehr), Konstanz (Anteil Gewinntage), Profitfaktor (100 ab 3,0), Ø Gewinn/Verlust (100 ab 3,0), Erholungsfaktor (100 ab 3,0).">ⓘ</span></span><span class="kl-score" id="klScore">–</span></h3><div class="kl-bars" id="klBars"></div><div class="kl-lab" id="klLab"></div></div>
+</div>
+<div id="kLeistungIns"></div></div></section>
+<section class="karte ks" id="kKontoKarte" style="grid-area:k3"><h2>Einstellungen, Kontoentwicklung und Agenten</h2>
+<div class="inhalt"><div class="ksSet">
+<h2 style="font-size:.95rem;margin:4px 0 6px">Konto einstellen</h2>
+<div class="zeile"><span>Sprache / Language</span><select id="sSprache" onchange="PCLANG.set(this.value)"></select></div>
+<div class="zeile"><span>Anfangskapital</span><input type="number" id="sKap" step="any" min="1"></div>
+<div class="zeile"><span>Währung</span><select id="sWaeh"></select></div>
+<div class="zeile"><span>Standard-Menge</span><input type="number" id="sMenge" step="any" min="0.01"></div>
+<div class="zeile"><span>Menge bei Gold</span><input type="number" id="sMengeG" step="any" min="0"></div>
+<div class="zeile"><span>Provision <small id="sProvE"></small></span><input type="number" id="sProv" step="any" min="0"></div>
+<div class="zeile"><span>Slippage (Ticks)</span><input type="number" id="sSlip" step="1" min="0"></div>
+<div class="zeile"><span>Max. Tagesverlust <small id="sTagE"></small></span><input type="number" id="sTag" step="any" min="0" placeholder="0 = aus" title="Wird dieser Verlust am Tag erreicht (geschlossene Trades plus offene Positionen), sind neue Orders bis morgen gesperrt. 0 = aus."></div>
+<div class="klein" style="margin:10px 0 4px"><b>Margin je Markt</b></div>
+<div id="kMarginTab"></div>
+<div class="klein" style="margin:2px 0 4px">Hebel: Die Margin ist Wert geteilt durch den Hebel (CFDs wie Gold, Bitcoin). Fest: Ein fester Betrag je Einheit oder Kontrakt (so rechnen Futures wie NQ und ES). Vorbelegt mit großzügigen Profi-Werten. Stelle sie nach den Angaben deines Brokers ein. Leer oder 0 = Standard-Hebel des Kontos (1:50). <a href="#" onclick="kMarginStandard();return false">Auf Vorbelegung zurücksetzen</a></div>
+<div class="klein" style="margin:8px 0 4px"><b>Broker-Voreinstellung (Gold)</b></div>
+<span class="agmod" id="kBr"><button data-b="stp" onclick="kBroker('stp')" title="Keine Provision, Spread 0,30, Slippage 3">VT Markets Standard STP</button><button data-b="ecn" onclick="kBroker('ecn')" title="Provision 3 USD je Lot und Seite (0,03 je Unze), Spread 0,10, Slippage 3">VT Markets Raw ECN</button></span>
+<div class="kosten" id="kKosten"></div>
+<button class="knopf gross" onclick="kSpeichern()" style="width:100%;margin-top:6px">Speichern</button>
+<div class="kmeld" id="sMeld"></div>
+<div class="klein" style="margin-top:6px">Provision: Betrag pro Einheit, beim Öffnen und beim Schließen. Slippage: Aufschlag gegen dich bei Markt- und Stop-Ausführung. Ein neues Anfangskapital startet das Konto neu.</div>
+</div><div class="kkcol">
+<div class="kalTop"><h2 style="font-size:1.1rem;margin:4px 0 6px" id="kalTitel">Kalender</h2><span class="agmod" id="kalTabs"><button data-t="kal" class="an" onclick="kalTab('kal')">Kalender</button><button data-t="han" onclick="kalTab('han')">Handel</button></span></div>
+<div id="kalBox"><div class="kalNav"><span class="agmod"><button onclick="kalMonat(-1)" title="Vorheriger Monat">‹</button><button id="kalMon" style="min-width:8.5rem;cursor:default">–</button><button onclick="kalMonat(1)" title="Nächster Monat">›</button></span><button class="knopf" style="padding:3px 10px;font-size:.8rem" onclick="kalHeute()">Aktueller Monat</button></div><div class="kalGrid" id="kalGrid"></div><div id="kalIns"></div></div>
+<div class="kkbox" id="kkBox" style="display:none">
+<div class="kk-kopf"><div><b class="kk-wert" id="kkWert">–</b> <span class="kk-delta" id="kkDelta"></span><div class="klein" id="kkSub"></div></div>
+<span class="agmod" id="kkBtns"><button data-b="heute" class="an" onclick="kkBereich('heute')">Heute</button><button data-b="woche" onclick="kkBereich('woche')">Woche</button><button data-b="monat" onclick="kkBereich('monat')">Monat</button><button data-b="alles" onclick="kkBereich('alles')">Alles</button></span></div>
+<div class="kk-chart" id="kkChart"><svg id="kKurve2"></svg><div class="kk-tip" id="kkTip"></div></div>
+<div class="klein" id="kKurveT">Eigenkapital im Zeitverlauf. Gestrichelt: Stand zu Beginn des Zeitraums.</div>
+</div></div></div></section>
+<style>#kRechts>section{flex-shrink:0}</style>
+<div id="kRechts" style="grid-area:k4;display:flex;flex-direction:column;gap:clamp(6px,.5vw,10px);min-width:0">
+<section class="karte ks" id="kGuvCard"><h2>Gewinn- und Verlustrechnung</h2>
+<div class="inhalt" style="display:block;overflow:visible;grid-template-columns:none"><div class="kl-box"><h3><span></span><span class="kl-seg"><button id="klKum" class="an" onclick="klModus('kum')">Kumulativ</button><button id="klTag" onclick="klModus('tag')">Täglich</button></span></h3><svg id="klChart" viewBox="0 0 700 230" preserveAspectRatio="none"></svg></div></div></section>
+<section class="karte ks" id="kInsPlCard"><div id="kInsPl"></div></section>
+<section class="karte ks" id="kDalCard" style="display:none"><h2>Golden DAL: Auswertung <span class="klein" id="kDalSub"></span> <button class="knopf" id="kDalZeig" style="float:right;padding:2px 10px" onclick="kDalFalten()">Anzeigen</button></h2>
+<div class="inhalt" id="kDalInhalt" style="display:none;overflow:visible;grid-template-columns:none">
+<div id="kDalBtns" style="display:flex;gap:6px;margin:2px 0 8px;flex-wrap:wrap"><button class="knopf" data-b="heute" onclick="kDalBereich('heute')">Heute</button><button class="knopf" data-b="woche" onclick="kDalBereich('woche')">7 Tage</button><button class="knopf" data-b="monat" onclick="kDalBereich('monat')">30 Tage</button><button class="knopf an" data-b="alles" onclick="kDalBereich('alles')">Alles</button><span class="klein" style="align-self:center;margin-left:8px">Nur Trades nach deiner Golden-DAL-Regel (orange Schild). Alle Ergebnisse sind netto, also nach Spread, Slippage und Gebühren.</span></div>
+<div class="agDalSum" id="kDalUrteil"></div>
+<div class="dtiles" id="kDalTiles"></div>
+<div class="dgrid"><div><div class="klein" style="margin:2px 0 4px">Ergebnis der Golden-DAL-Trades im Lauf der Zeit</div><svg id="kDalKurve" viewBox="0 0 600 190" preserveAspectRatio="none" style="width:100%;height:190px;background:color-mix(in srgb,var(--card) 70%,#000);border-radius:10px"></svg><div id="kDalTage" class="klein" style="margin-top:6px"></div></div>
+<div><div class="klein" style="margin:2px 0 4px">Die letzten Trades</div><div id="kDalTab"></div></div></div>
+<div id="kDalSet"></div></div></section>
+<section class="karte ks" id="kSetKarte" style="display:none"><div id="kSetUnten"></div></section></div>
+</main>
+<dialog id="kSlDlg" style="border:2px solid var(--rot);border-radius:14px;padding:22px 26px;max-width:30rem;background:var(--card);color:var(--txt)"><div style="font-size:1.25rem;font-weight:800;color:var(--rot);margin-bottom:10px">⚠ Trading ohne Stop-Loss ist nicht erlaubt</div><div id="kSlDlgT" style="font-size:1rem;line-height:1.45"></div><div style="margin-top:16px;text-align:right"><button class="knopf" style="padding:8px 22px;font-weight:700;background:var(--rot);color:#fff;border:0;border-radius:10px" onclick="$('kSlDlg').close()">Verstanden</button></div></dialog>
+<dialog id="kDlg"><form method="dialog"><div id="kDlgT" style="font-weight:700;margin-bottom:8px"></div>
+<div class="zeile" style="display:flex;gap:10px;justify-content:space-between;margin:6px 0"><span>Stop-Loss (Preis)</span><input type="number" id="dSl" step="any" style="width:8em"></div>
+<div class="zeile" style="display:flex;gap:10px;justify-content:space-between;margin:6px 0"><span>Take-Profit (Preis)</span><input type="number" id="dTp" step="any" style="width:8em"></div>
+<div style="margin:8px 0 2px"><button type="button" class="knopf" id="dStKn" onclick="kStPos(kModId)">Take-Profit in Stufen aufteilen …</button></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="knopf" value="x">Abbrechen</button><button class="knopf gross" value="ok" onclick="kModSpeichern(event)">Speichern</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+function kKontoIstRegel(){return /(?:^|;s*)konto=regel/.test(document.cookie)}
+function kKontoMenue(ev){ev.stopPropagation();const m=$("kKontoSub");m.style.display=m.style.display==="none"?"contents":"none";$("vPfeil").textContent=m.style.display==="none"?"▾":"▴"}
+async function kKontoSetzen(w){if((w==="regel")===kKontoIstRegel())return;if(w==="regel"&&KD&&KD.team&&!KD.team.an&&!KD.team.aus_von_hand){try{await agSenden({an:true})}catch(e){}}document.cookie="konto="+w+"; path=/; max-age=31536000";location.reload()}
+(function(){const r=kKontoIstRegel();$("kSubH").classList.toggle("an",!r);$("kSubR").classList.toggle("an",r);if(r){$("vKt").textContent="12er-Team KI";$("vK").classList.add("regelKonto")}})();
+function kDalFalten(){const c=$("kDalInhalt"),z=c.style.display==="none";c.style.display=z?"block":"none";$("kDalZeig").textContent=z?"Ausblenden":"Anzeigen";if(typeof kDalLade==="function"&&z)kDalLade()}
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fett=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+let BUERO_PID=null;   // Prozessnummer des Büros vor dem Neustart: erst wenn eine ANDERE antwortet, ist das neue Büro da (vorher lud die Seite neu, solange das alte noch lief oder das neue noch nicht bereit war -> leere Seite)
+async function bueroWarten(n){try{const r=await fetch("/buero-id",{cache:"no-store"});if(r.ok){const p=(await r.json()).pid;if(BUERO_PID==null||p!==BUERO_PID){setTimeout(()=>location.reload(),1200);return}}}catch(e){}
+  if(n===42&&BUERO_PID!=null){try{fetch("/buero-neustart",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})}catch(e){}}   // nach etwa 20 s noch dasselbe alte Büro: der Neustart wird einmal automatisch wiederholt (vorher musste man selbst ein zweites Mal klicken)
+  if(n>0)setTimeout(()=>bueroWarten(n-1),1500);else{const o=document.getElementById("bueroOv");if(o)o.textContent=BUERO_PID!=null?"Der Neustart hat nicht geklappt. Die Seite lädt neu …":"Das Büro antwortet noch nicht. Bitte die Verknüpfung doppelklicken.";if(BUERO_PID!=null)setTimeout(()=>location.reload(),3000)}}
+async function buero(a){
+  const t=a==="neustart"?"Das Büro startet neu (etwa 10 Sekunden). Offene Positionen bleiben erhalten. Lief das Team, schaltet es sich wieder ein.":"Das Büro wird beendet. Solange es aus ist, werden Stop-Loss und Take-Profit NICHT überwacht. Wirklich beenden?";
+  if(a!=="neustart"&&!confirm(t))return;   // Neustart sofort, ohne Rueckfrage; "Beenden" fragt weiter nach (dann werden Stop-Loss und Take-Profit nicht mehr ueberwacht)
+  if(a==="neustart"){try{BUERO_PID=(await (await fetch("/buero-id",{cache:"no-store"})).json()).pid}catch(e){}}
+  try{await fetch("/buero-"+a,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})}catch(e){}
+  const o=document.createElement("div");o.id="bueroOv";o.style.cssText="position:fixed;inset:0;background:#000c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;z-index:999;text-align:center;padding:20px";
+  o.textContent=a==="neustart"?"Das Büro startet neu …":"Das Büro ist beendet. Zum Starten die Verknüpfung doppelklicken.";document.body.appendChild(o);
+  if(a==="neustart")setTimeout(()=>bueroWarten(60),4000)}
+const j=async(u,b)=>{const r=await fetch(u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});return r.json()};
+</script>
+<script src="/s/buero.js"></script>
+<script>
+/* ---------- Demo-Konto ---------- */
+let KD=null,KS={seite:"buy",typ:"market"},kBusy=false,kMid=null,kDirty=false;
+const kMoney=x=>x==null?"–":Number(x).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
+const kPx=x=>x==null?"–":Number(x).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:x>=1000?2:4});
+const gn=x=>x>0?"pos":x<0?"neg":"";
+const MFARBE={"GC=F":["#ca8a04","#fff"],"MGC=F":["#a16207","#fff"],"SI=F":["#94a3b8","#0f172a"],"SIL=F":["#64748b","#fff"],"BTC-USD":["#f7931a","#fff"],"ETH-USD":["#6366f1","#fff"],"SOL-USD":["#9333ea","#fff"],"ES=F":["#2563eb","#fff"],"NQ=F":["#0ea5e9","#fff"],"YM=F":["#1d4ed8","#fff"],"RTY=F":["#4f46e5","#fff"],"CL=F":["#78350f","#fff"],"NG=F":["#0891b2","#fff"]};
+function kMarktFarbe(){const sel=$("kMarkt");if(!sel)return;let sym=sel.value;if(sym==="auto"||!sym)sym=(KD&&KD.markt&&KD.markt.sym)||"";const f=null;   // neutral: keine Marktfarben mehr (Gold, Silber, Bitcoin usw. sehen gleich aus)
+  if(f){sel.style.background=f[0];sel.style.color=f[1];sel.style.borderColor=f[0];sel.style.fontWeight="700"}else{sel.style.background="";sel.style.color="";sel.style.borderColor="";sel.style.fontWeight=""}}
+function kMarktFuellen(){
+  if(!SC||!SC.maerkte||$("kMarkt").dataset.fertig)return;$("kMarkt").dataset.fertig="1";
+  $("kMarkt").innerHTML='<option value="auto" selected>Mein TradingView-Chart (automatisch)</option>'+Object.keys(SC.maerkte).map(g=>`<optgroup label="${esc(g)}">`+SC.maerkte[g].map(m=>`<option value="${esc(m.symbol)}">${esc(m.name)}</option>`).join("")+"</optgroup>").join("");
+  if([...$("kMarkt").options].some(o=>o.value==="GC=F"))$("kMarkt").value="GC=F";TVF_last=null;
+  $("sWaeh").innerHTML=["USD","EUR","GBP","CHF","JPY"].map(w=>`<option>${w}</option>`).join("")
+}
+function kPreisFalsch(pv){const m=KD&&KD.markt;if(!m||KS.typ==="market")return false;pv=pv==null?parseFloat($("kPreis").value):pv;if(!(pv>0))return false;
+  return KS.typ==="limit"?(KS.seite==="buy"?pv>=m.ask:pv<=m.bid):(KS.seite==="buy"?pv<=m.ask:pv>=m.bid)}
+function kPreisPreset(){const m=KD&&KD.markt,t=KS.typ;if(!m||t==="market")return;const dist=Math.max(m.tick*20,m.spread*3);
+  $("kPreis").value=(KS.seite==="buy"?m.ask-(t==="limit"?1:-1)*dist:m.bid+(t==="limit"?1:-1)*dist).toFixed(m.tick<0.01?3:2)}
+function kVorschauAus(){KQAUS=true;KLAUS=true;try{localStorage.setItem("kQAus","1");localStorage.setItem("kLAus","1")}catch(e){}if(KD)kKnoepfe();chartZeichnen()}
+function kTpWechsel(){$("kTpOn").checked=!$("kTpOn").checked;kRechne();chartZeichnen()}
+function kSeite(s){KS.seite=s;if(KS.typ!=="market"&&(kPreisFalsch()||!(parseFloat($("kPreis").value)>0)))kPreisPreset();kRechne()}
+let KLAUS=false;try{KLAUS=localStorage.getItem("kLAus")==="1"}catch(e){}
+let KQAUS=false;try{KQAUS=localStorage.getItem("kQAus")==="1"}catch(e){}
+// Wort hinter der Menge: Micro-Futures = Mikro(s), E-mini-Futures = Mini(s); normale Schriftfarbe
+function kArt(sym,n){const w={"MGC=F":"Mikro","SIL=F":"Mikro","ES=F":"Mini","NQ=F":"Mini","YM=F":"Mini","RTY=F":"Mini"}[sym];return w?` <span class="kart">${w}${+n===1?"":"s"}</span>`:""}
+// Verlauf: Position als Short/Long, je Tag eine Zeile mit Tagesergebnis, Spalte "Von" nur wenn nicht alle Trades von dir sind
+// Marktname unter der Menge, z. B. "Gold Mikro · MGC1"
+const kMarktText=t=>{const w={"MGC=F":"Gold Mikro","SIL=F":"Silber Mikro","GC=F":"Gold","SI=F":"Silber","BTC-USD":"Bitcoin","ETH-USD":"Ethereum","SOL-USD":"Solana","ES=F":"S&P 500 Mini","NQ=F":"Nasdaq Mini","YM=F":"Dow Mini","RTY=F":"Russell Mini","CL=F":"Öl","NG=F":"Erdgas"}[t.sym];return (w?esc(w)+" · ":"")+esc(t.name)};
+const kLS=seite=>seite==="buy"?"Long":"Short";
+// Verlauf: jede Spalte so breit wie ihr laengster Inhalt, der restliche Platz wird auf alle gleich verteilt (gleiche Abstaende)
+function kSpaltenGleich(){const t=document.querySelector("#kHist table");if(!t||!t.offsetWidth)return;
+  const ganz=t.offsetWidth,th=[...t.rows[0].cells],kopf=[...t.querySelectorAll("tr.ktag")];
+  kopf.forEach(z=>z.style.display="none");t.style.width="auto";   // Tageszeilen zaehlen beim Messen nicht mit
+  const b=th.map(c=>c.getBoundingClientRect().width);
+  t.style.width="";kopf.forEach(z=>z.style.display="");
+  const zoom=t.getBoundingClientRect().width/t.offsetWidth||1,frei=(ganz-b.reduce((x,y)=>x+y,0)/zoom)/th.length;
+  if(frei>0)th.forEach((c,i)=>c.style.width=(b[i]/zoom+frei)+"px")}
+// Nur auf dem breiten Bildschirm (49 Zoll): Spalten der offenen Position stehen genau ueber den gleichen Spalten im Verlauf
+function kSpaltenOben(){const h=document.querySelector("#kHist table"),o=document.querySelector("#kPos table");
+  if(!h||!o||!h.offsetWidth||!o.offsetWidth||!matchMedia("(min-width:2200px)").matches)return;
+  const hk=[...h.rows[0].cells],ok=[...o.rows[0].cells],tage=[...h.querySelectorAll("tr.ktag")],vorher=hk.map(c=>c.style.width);
+  const zoom=h.getBoundingClientRect().width/h.offsetWidth||1,breite=c=>c.getBoundingClientRect().width/zoom;
+  hk.concat(ok).forEach(c=>c.style.width="");tage.forEach(z=>z.style.display="none");h.style.width=o.style.width="auto";o.classList.add("messen");
+  const nh=hk.map(breite),no=ok.map(breite);
+  h.style.width=o.style.width="";tage.forEach(z=>z.style.display="");o.classList.remove("messen");
+  const zurueck=()=>hk.forEach((c,i)=>c.style.width=vorher[i]);
+  const name=c=>(window.PCORIG?PCORIG(c):c.textContent).trim().split(" /")[0].replace("Ausstieg","Aktuell"),hn=hk.map(name),on=ok.map(name),n=on.indexOf("Punkte")+1;
+  const gruppen=[];let j=0;
+  for(let i=0;i<n;i++){const k=hn.indexOf(on[i],j);if(k<0)return zurueck();for(;j<k;j++)gruppen[i-1].push(j);gruppen.push([k]);j=k+1}
+  const links=(o.getBoundingClientRect().left-h.getBoundingClientRect().left)/zoom,rechts=(h.getBoundingClientRect().right-o.getBoundingClientRect().right)/zoom;
+  const summe=a=>a.reduce((x,y)=>x+y,0),w=gruppen.map((g,i)=>Math.max(summe(g.map(k=>nh[k])),no[i]+(i?0:links)));
+  const ho=summe(nh.slice(j)),oo=summe(no.slice(n)),ende=Math.max(ho,oo+rechts),frei=h.offsetWidth-summe(w)-ende;
+  if(frei<0)return zurueck();
+  const plus=frei/(n+2),rest=ende+2*plus;
+  gruppen.forEach((g,i)=>{const b=w[i]+plus,sn=summe(g.map(k=>nh[k]));g.forEach(k=>hk[k].style.width=(b*nh[k]/sn)+"px");ok[i].style.width=(b-(i?0:links))+"px"});
+  hk.slice(j).forEach((c,i)=>c.style.width=(rest*nh[j+i]/ho)+"px");
+  const m=ok.length-n-1,luft=(rest-rechts-oo)/m;ok.slice(n).forEach((c,i)=>c.style.width=(no[n+i]+(i<m?luft:0))+"px")}   // Teilverkauf rechts am Rand, davor gleiche Abstaende
+addEventListener("resize",()=>{kSpaltenGleich();kSpaltenOben()});
+const kTfName=t=>t?((typeof KTF!=="undefined"&&KTF.find(x=>x[0]===t)||[0,t])[1]):"";const kTfZ=t=>t?`<br><span class="klein">${kTfName(t)}</span>`:"";
+function kVerlaufHtml(v){
+  if(!v.length)return'<div class="leer">Noch keine abgeschlossenen Trades.</div>';
+  const von=v.some(t=>kTeam(t.quelle)||String(t.quelle||"").indexOf("Golden DAL")>=0),tag=t=>t.datum||new Date(t.zeit*1000).toLocaleDateString("sv-SE");
+  // Tageszeile: 12er-Team, deine Trades und beides zusammen, jeweils mit eigener Trefferquote
+  const tage={};v.forEach(t=>{const d=tag(t);(tage[d]=tage[d]||[]).push(t)});
+  const vomTeam=t=>kTeam(t.quelle)||String(t.quelle||"").indexOf("Golden DAL")>=0;
+  // eine Zeile der Tagesuebersicht: feste Spalten, damit alles untereinander steht (auch von Tag zu Tag)
+  const zeile=(name,l,kl)=>{const n=l.length,s=Math.round(l.reduce((a,t)=>a+t.pnl,0)*100)/100,g=l.filter(t=>t.pnl>0).length,r=l.filter(t=>t.pnl<0).length;
+    // Gewinne und Verluste getrennt als Summen
+    const sg=l.reduce((a,t)=>a+Math.max(t.pnl,0),0),sv=l.reduce((a,t)=>a+Math.min(t.pnl,0),0);
+    const geld=x=>{const w=Math.round(x*100)/100;return`<b class="${w>0?"pos":w<0?"neg":""}">${w>0?"+":""}${kMoney(w)} ${KD.konto.waehrung}</b>`};
+    const tfs=[...new Set(l.map(t=>t.tf).filter(Boolean))].map(kTfName).join(" · ")||"–";const z=n?[n,`<b class="${gn(s)}">${s>0?"+":""}${kMoney(s)} ${KD.konto.waehrung}</b>`,`<b>${g+r?Math.round(g/(g+r)*100)+" %":"–"}</b>`,`<b class="pos">${g}</b> · ${geld(sg)}`,`<b class="neg">${r}</b> · ${geld(sv)}`,n-g-r,tfs]:[0,"–","–","–","–","–","–"];
+    return`<div class="tz ${kl||""}"><span>${name}</span>${z.map(x=>`<span>${x}</span>`).join("")}</div>`};
+  const uebersicht=(datum,l)=>`<div class="tsum"><div class="tz tk"><span class="td">${datum}</span><span>Trades</span><span>Tagesergebnis</span><span>Trefferquote</span><span>Im Plus</span><span>Im Minus</span><span>Bei null</span><span>Zeitrahmen</span></div>${zeile("12er-Team KI",l.filter(vomTeam))}${zeile("Deine Trades",l.filter(t=>!vomTeam(t)))}${zeile("Gesamt",l,"tg")}</div>`;
+  let zuletzt="";
+  return'<table class="kt"><tr><th>Eröffnet / Geschlossen</th><th>Dauer</th>'+(von?"<th>Von</th>":"")+"<th>Order</th><th>Position</th><th>Menge</th><th>Einstieg</th><th>Ausstieg</th><th>Punkte / Ticks</th><th>Grund</th><th>Ergebnis</th></tr>"+v.map(t=>{
+    const d=tag(t),farbe=t.seite==="buy"?"pos":"neg";let kopf="";
+    if(d!==zuletzt){zuletzt=d;kopf=`<tr class="ktag"><td colspan="${von?11:10}">${uebersicht(new Date(d+"T12:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}),tage[d])}</td></tr>`}
+    return kopf+`<tr class="${kTeam(t.quelle)?"tteam":""}"><td style="white-space:nowrap;line-height:1.35"><span class="klein">auf</span> ${kZt(t.zeit_auf)}<br><span class="klein">zu</span> ${kZt(t.zeit)}</td><td style="white-space:nowrap">${kDauer(t.zeit_auf,t.zeit)}</td>${von?`<td>${kHerkunft(t.quelle)}</td>`:""}<td>${kOTb(t.ordertyp)}${kTfZ(t.tf)}</td><td class="seitem kpos ${farbe}">${kLS(t.seite)}</td><td><span class="seitem ${farbe}"><b>${t.einheiten}</b></span>${kArt(t.sym,t.einheiten)}<br><span class="klein">${kMarktText(t)}</span></td><td>${kPx(t.einstieg)}</td><td>${kPx(t.ausstieg)}</td><td style="white-space:nowrap">${kPunkte(t)}</td><td>${esc(t.grund)}</td><td class="${gn(t.pnl)}"><b>${kMoney(t.pnl)}</b></td></tr>`}).join("")+"</table>"}
+function kTyp(t){KS.typ=t;if(KLAUS){KLAUS=false;try{localStorage.removeItem("kLAus")}catch(e){}}if(KQAUS||KLAUS){KQAUS=false;KLAUS=false;try{localStorage.removeItem("kQAus");localStorage.removeItem("kLAus")}catch(e){}chartZeichnen()}document.querySelectorAll(".ktabs button").forEach(b=>b.classList.toggle("an",b.dataset.t===t));$("kPreisZ").style.display=t==="market"?"none":"flex";kPreisPreset();kRechne();if(KD){kKnoepfe();chartZeichnen()}}
+function kPctZeigen(){const e=$("kMarktPct"),sel=$("kMarkt");if(!e||!sel)return;let sym=sel.value;if(sym==="auto"||!sym)sym=(KD&&KD.markt&&KD.markt.sym)||"";
+  if(CH&&CH.sym===sym&&typeof CH.tagpct==="number"){e.textContent=(CH.tagpct>0?"+":"")+CH.tagpct.toFixed(2).replace(".",",")+" %";e.style.color=CH.tagpct>=0?"var(--ok)":"var(--rot)"}else e.textContent=""}
+function kMarktWechsel(){kMarktFarbe();BWm=KBW;PRm=null;OFF=0;kAutoSet(true);CH=null;chartLade();kMid=null;$("kUnits").dataset.gesetzt="";kLade()}
+function kUnMap(){try{const m=JSON.parse(localStorage.getItem("kUnM")||"{}");return m&&typeof m==="object"?m:{}}catch(e){return {}}}
+function kUnitsMerken(){const sym=$("kUnits").dataset.sym||(KD&&KD.markt&&KD.markt.sym),v=parseFloat($("kUnits").value);if(!sym||!(v>0))return;try{const m=kUnMap();m[sym]=v;localStorage.setItem("kUnM",JSON.stringify(m))}catch(e){}}   // Einheiten/Kontrakte je Markt merken (was du zuletzt eingestellt hast)
+function kStufe(d){const m=KD&&KD.markt;const st=m&&m.mult>=20?1:(m&&m.mult===1&&m.tick>=0.01&&m.name&&/USD$/.test(m.name)?0.1:1);const v=Math.max(0.01,(parseFloat($("kUnits").value)||0)+d*st);$("kUnits").value=Math.round(v*100)/100;kRechne();kUnitsMerken()}
+function kRef(){const m=KD&&KD.markt;if(!m)return null;if(KS.typ!=="market"){const v=parseFloat($("kPreis").value);if(v>0)return v}return KS.seite==="buy"?m.ask:m.bid}
+const kKom=(u,px,m)=>{const s=KD&&KD.settings?KD.settings:{},v=parseFloat(s.provision)||0;if(!(v>0))return 0;return s.provision_typ==="prozent"?u*px*m.mult*v/100:s.provision_typ==="order"?v:u*v};
+function kRechne(){
+  const m=KD&&KD.markt;if(!m)return;
+  const buy=KS.seite==="buy";$("kK").classList.toggle("an",buy);$("kV").classList.toggle("an",!buy);
+  const u=parseFloat($("kUnits").value)||0,ref=kRef(),mr=(buy?m.mreg_long:m.mreg_short)||{typ:"hebel",wert:buy?m.lev_long:m.lev_short};
+  const je=ref?(mr.typ==="fest"?mr.wert:ref*m.mult/mr.wert):0,need=u*je,mx=je>0?Math.floor(KD.konto.frei/je*100)/100:0;
+  $("kNeed").textContent=kMoney(need);$("kNeed").className=need>KD.konto.frei?"neg":"";
+  $("kMax").textContent=mx.toLocaleString("de-DE")+" "+(m.einheit||"");$("kMax").className=u>mx?"neg":"";$("kMargRegel").textContent=mr.typ==="fest"?"Margin: feste "+kMoney(mr.wert)+" "+KD.konto.waehrung+" je Einheit":"Margin: Hebel 1:"+mr.wert.toLocaleString("de-DE");
+  $("kFrei").textContent=kMoney(KD.konto.frei)+" "+KD.konto.waehrung;
+  {const tv=m.tick*m.mult,w=KD.konto.waehrung,uu=u||0;
+   $("kTick").textContent=kMoney(tv*uu)+" "+w;
+}
+  {const spT=m.spread/m.tick,sg=(KD.settings&&KD.settings.slippage)||0,minT=Math.ceil(spT+sg);
+   if(KS.slMarkt!==m.sym){const alt=KS.slMarkt;if(alt)kBrMerkenFuer(alt);KS.slMarkt=m.sym;kPreStr="";setTimeout(()=>{try{kPresetsZeichnen()}catch(e){}},0);   // beim Marktwechsel: Werte des alten Marktes sichern, die des neuen Marktes laden (Gold behaelt Gold, Bitcoin behaelt Bitcoin)
+     const gesp=kBrMap()[m.sym],p0=kPresetsFuer()[0];
+     let ausGesp=false;if(kBrGueltig(gesp,p0)){kBrAnwenden(gesp);ausGesp=true}
+     else if(alt&&p0)kBrAnwenden({sl:p0.sl,tp:p0.tp,slOn:true,tpOn:true,trail:"50"});   // neuer Markt ohne gespeicherte Werte: Standard, nicht die Zahlen des vorigen Marktes
+     const s0=parseFloat($("kSlT").value)||0;   // zu enge Stop-/Zielwerte an den Spread anpassen (nur bei Standardwerten; deine gespeicherten Werte bleiben, der Hinweis "Stop enger als der Spread" warnt)
+     if(!ausGesp&&s0<2*minT){$("kSlT").value=Math.ceil(4*minT/100)*100;$("kTpT").value=Math.ceil(12*minT/100)*100;KS.slHinweis="Stop und Ziel wurden an den Spread von "+m.name+" angepasst ("+Math.round(spT).toLocaleString("de-DE")+" Ticks)."}else KS.slHinweis=""}
+   const w=$("kSlWarn"),sv=parseFloat($("kSlT").value)||0;
+   if($("kSlOn").checked&&sv<=minT){w.style.display="block";w.textContent="Stop enger als der Spread ("+minT.toLocaleString("de-DE")+" Ticks): Die Position würde sofort ausgestoppt. Mindestens "+(2*minT).toLocaleString("de-DE")+" Ticks wählen."}
+   else if(KS.slHinweis){w.style.display="block";w.style.color="var(--mut)";w.textContent=KS.slHinweis}else{w.style.display="none";w.style.color="var(--rot,#ef4444)"}}
+  const tp=$("kTpOn").checked,sl=$("kSlOn").checked,tT=parseFloat($("kTpT").value)||0,sT=parseFloat($("kSlT").value)||0,r=ref||0,d=buy?1:-1;
+  $("kTpP").textContent=tp&&r?kPx(r+d*tT*m.tick):"";if(typeof kStPreise==="function"&&$("kStOn")&&$("kStOn").checked)kStPreise("kSt");$("kSlP").textContent=sl&&r?kPx(r-d*sT*m.tick):"";
+  {const w=KD.konto.waehrung,kom=r?2*kKom(u,r,m):0,tvv=m.tick*m.mult*u,gew=tvv*tT-kom,ris=tvv*sT+kom,G=$("kTpG"),S=$("kSlG");
+   G.style.display=tp&&r?"flex":"none";S.style.display=sl&&r?"flex":"none";
+   G.innerHTML='<span>Gewinn bei Take-Profit</span><b class="pos">+'+kMoney(gew)+' <span style="color:var(--txt)">'+w+"</span></b>";
+   S.innerHTML='<span>Risiko bei Stop-Loss</span><b class="neg">−'+kMoney(ris)+' <span style="color:var(--txt)">'+w+"</span></b>"
+   if(typeof kPresetsMarkieren==='function')kPresetsMarkieren();kBrMerken();
+   const C2=$("kCrv"),zeig=sl&&tp&&r&&ris>0&&gew>0;C2.style.display=zeig?"flex":"none";
+   if(zeig){const v=gew/ris;C2.innerHTML='<span>CRV (Chance zu Risiko)</span><b class="'+(v>=2?"pos":v>=1?"":"neg")+'">1 : '+v.toFixed(2).replace(".",",")+"</b>"}}
+  const g=$("kGo");g.className="gokn"+(buy?"":" v");g.textContent=buy?"Kauf bestätigen":"Verkauf bestätigen"
+}
+function kFeldFix(){
+  const m=KD.markt;$("kEinheit").textContent="("+m.einheit+")";
+  if(!$("kUnits").dataset.gesetzt||$("kUnits").dataset.sym!==m.sym){{const ms=(KD.settings.menge_sym||{})[m.sym],gm=kUnMap()[m.sym];$("kUnits").value=Math.round((gm>0?gm:ms>0?ms:KD.settings.ordergroesse_typ==="menge"?KD.settings.ordergroesse:m.std_einheiten)*100)/100}$("kUnits").dataset.gesetzt="1";$("kUnits").dataset.sym=m.sym}
+}
+async function kLade(){
+  if(kBusy)return;kMarktFuellen();kBusy=true;
+  try{KD=await j("/konto?symbol="+encodeURIComponent($("kMarkt").value||"auto"))}catch(e){KD={ok:false,message:"Keine Antwort vom Server."}}
+  kBusy=false;kNeuPruefen(KD);if(KD&&KD.ok!==false){KOKT=Date.now()}kZeichnen();kBlinkUpdate();kMarktFarbe();kWarnPruefen()
+}
+let KLAUF=null,KNEU=false;   // nach einem Programm-Neustart laedt sich die Seite selbst neu (nicht waehrend du tippst, ziehst oder ein Fenster offen ist)
+function kNeuPruefen(d){if(d&&d.lauf){if(KLAUF===null)KLAUF=d.lauf;else if(d.lauf!==KLAUF)KNEU=true}
+  if(!KNEU)return;const a=document.activeElement,tippt=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.type!=="checkbox";if(tippt||(typeof DR!=="undefined"&&DR)||(typeof AX!=="undefined"&&AX)||$("kTagPop")||$("kBePop"))return;try{sessionStorage.setItem("kSicht",VIEW)}catch(e){}location.reload()}
+let KOKT=Date.now();   // letzte erfolgreiche Antwort des Programms
+</script>
+<script src="/s/meldungen.js"></script>
+<script>
+function kPunkte(t){const d=(t.seite==="buy"?1:-1)*(t.ausstieg-t.einstieg);if(!isFinite(d))return"–";const tk=t.tick||0.01,n=Math.round(d/tk),f=x=>x.toLocaleString("de-DE",{maximumFractionDigits:4});return`<b class="${d>0?"pos":d<0?"neg":""}">${d>0?"+":""}${f(Math.round(d*1e4)/1e4)} Pkt</b><br><span class="klein">${n>0?"+":""}${f(n)} Ticks</span>`}
+// Limit-/Stop-Entwurf: Linie liegt im Chart, die Order ist aber noch nicht gesendet
+function kEntwurf(){return KS.typ!=="market"&&!KLAUS&&!KQAUS}
+function kKnoepfe(){   // Knoepfe unter der Order nur zeigen, wenn es etwas zu tun gibt: Positions-Knoepfe bei offener Position, "Orders loeschen" bei wartender Order
+  const pos=!!(KD.positionen||[]).length,wart=(KD.orders||[]).length,ord=!!wart||kEntwurf();$("kBtnOrd").textContent=wart?"Orders löschen":"Order löschen (noch nicht gesendet)";$("kAkt").style.display=pos||ord?"grid":"none";
+  ["kBtnBE","kBtnAlle","kBtnP50","kBtnP75","kBtnP25","kBtnTR"].forEach(i=>$(i).style.display=pos?"":"none");$("kTrBox").style.display=pos?"flex":"none";
+  $("kBtnOrd").style.display=ord?"":"none";$("kBtnOrd").style.gridColumn=pos?"":"1/-1";$("kBtnBE").style.gridColumn=ord?"":"1/-1";$("kBtnAlle").style.gridColumn="1/-1";$("kBtnP75").style.gridColumn="1/-1";kWahlKnopf()}
+function kZeichnen(){
+  if(!KD)return;
+  if(KD.ok===false||!KD.markt){$("kQuelle").style.display="";$("kQuelle").textContent=KD.message||"Kein Kurs für diesen Markt. Ist TradingView offen?";if(!KD.konto)return}
+  const k=KD.konto,w=k.waehrung,s=KD.settings;
+  if(KD.markt){const m=KD.markt;kFeldFix();
+    $("kQuelle").style.display="none";$("kQuelle").textContent=m.name+" · "+(m.quelle||"")+(KD.auto?" · aus deinem TradingView-Chart":"")+(m.live===false?" (evtl. verzögert)":"");
+    $("kBid").textContent=kPx(m.bid);$("kAsk").textContent=kPx(m.ask);$("kSpread").textContent="Spread "+kPx(m.spread)+" ("+Math.round(m.spread/m.tick)+" Ticks)";kRechne()}
+  kSumZeichnen(k,KD.statistik.gesamt,KD.statistik.heute,KD.tag);kKnoepfe();
+  if(!(document.activeElement&&$("kPos").contains(document.activeElement)))$("kPos").innerHTML=KD.positionen.length?`<table class="kt"><tr><th>Eröffnet</th><th>Dauer</th>${KD.positionen.some(p=>kTeam(p.quelle)||String(p.quelle||"").indexOf("Golden DAL")>=0)?"<th>Von</th>":""}<th>Order</th><th>Position</th><th>Menge</th><th>Einstieg</th><th>Aktuell</th><th>Punkte / Ticks</th><th>Stop</th><th>Ziel</th><th>CRV</th><th>G/V</th><th>Teilverkauf</th></tr>`+KD.positionen.map(p=>`<tr class="${kTeam(p.quelle)?"tteam":""}"><td style="white-space:nowrap;line-height:1.35"><span class="klein">auf</span> ${kZt(p.zeit)}</td><td class="kdauer" data-seit="${p.zeit||""}">${kDauer(p.zeit,Date.now()/1000)}</td>${KD.positionen.some(q=>kTeam(q.quelle)||String(q.quelle||"").indexOf("Golden DAL")>=0)?`<td>${kHerkunft(p.quelle)}</td>`:""}<td>${kOTb(p.ordertyp)}${kTfZ(p.tf)}</td><td class="seitem kpos ${p.seite==="buy"?"pos":"neg"}">${kLS(p.seite)}</td><td><span class="seitem ${p.seite==="buy"?"pos":"neg"}"><b>${p.einheiten}</b></span>${kArt(p.sym,p.einheiten)}<br><span class="klein">${kMarktText(p)}</span></td><td>${kPx(p.einstieg)}</td><td>${kPx(p.aktuell)}</td><td style="white-space:nowrap">${p.aktuell?kPunkte({seite:p.seite,einstieg:p.einstieg,ausstieg:p.aktuell,tick:p.tick}):"–"}</td><td>${p.sl?kPx(p.sl)+`<br><span class="neg klein">${kMoney((p.seite==="buy"?1:-1)*(p.sl-p.einstieg)*p.einheiten*p.mult)}</span>`:"–"}</td><td>${p.tp?kPx(p.tp)+`<br><span class="pos klein">+${kMoney((p.seite==="buy"?1:-1)*(p.tp-p.einstieg)*p.einheiten*p.mult)}</span>`:"–"}</td><td>${p.sl&&p.tp&&p.sl!==p.einstieg?"1 : "+(Math.abs(p.tp-p.einstieg)/Math.abs(p.einstieg-p.sl)).toFixed(2).replace(".",","):"–"}</td><td class="${gn(p.pnl)}"><b>${kMoney(p.pnl)}</b></td><td class="teil"><span class="klein">Teil:</span> <button class="knopf" onclick="kTeil(${p.id},25)">25 %</button><button class="knopf" onclick="kTeil(${p.id},50)">50 %</button><button class="knopf" onclick="kTeil(${p.id},75)">75 %</button><br><input type="number" id="tm${p.id}" min="0" step="any" placeholder="z. B. 90" title="Eigene Prozentzahl"> %<button class="knopf" onclick="kZu(${p.id})" title="Die ganze Position schließen">Alles</button><button class="knopf" onclick="kTeilEig(${p.id})">Verkaufen</button></td></tr>`).join("")+"</table>":'<div class="leer">Keine offene Position.</div>';
+  $("kOrd").innerHTML=KD.orders.length?'<h2 style="font-size:.95rem;margin:12px 0 4px">Wartende Orders</h2><table class="kt">'+KD.orders.map(o=>`<tr class="${kTeam(o.quelle)?"tteam":""}"><td><b>${esc(o.name)}</b> ${kHerkunft(o.quelle)}</td><td class="seitem ${o.seite==="buy"?"pos":"neg"}">${kLS(o.seite)}</td><td class="seitem ${o.seite==="buy"?"pos":"neg"}"><b>${o.einheiten}</b>${kArt(o.sym,o.einheiten)}</td><td>${o.typ==="markt_wartet"?"Markt (Verzögerung)":o.typ+" @ "+kPx(o.preis)}</td><td><button class="knopf" style="padding:1px 8px" onclick="kAb(${o.id})">Abbrechen</button></td></tr>`).join("")+"</table>":"";
+  const st=KD.statistik;const tmV=KD.verlauf.filter(t=>kTeam(t.quelle));$("kStat").textContent=st.trades?`${st.trades} Trades · Trefferquote ${st.gewinnrate} % · heute ${kMoney(st.heute)}`+(tmV.length?` · 12er-Team: ${tmV.length} Trade${tmV.length>1?"s":""}, ${tmV.reduce((a,t)=>a+t.pnl,0)>=0?"+":""}${kMoney(tmV.reduce((a,t)=>a+t.pnl,0))} ${k.waehrung}`:""):"";
+  {const sg=JSON.stringify(KD.verlauf)+"|"+innerWidth;if(sg!==window.KHSIG){window.KHSIG=sg;$("kHist").innerHTML=kVerlaufHtml(KD.verlauf);kSpaltenGleich()}kSpaltenOben()}   /* Verlauf nur neu bauen, wenn er sich geaendert hat (vorher jede Sekunde, ca. 0,5 s Ruckeln beim Scrollen) */
+  $("kLog").innerHTML=KD.log.slice(0,8).map(l=>`<div><span>${esc(l.t)}</span>${esc(l.text)}</div>`).join("");
+  const ae=document.activeElement;const inSet=ae&&ae.closest&&ae.closest(".ks");
+  if(!inSet&&!kDirty){$("sKap").value=k.start;$("sWaeh").value=w;$("sMenge").value=s.ordergroesse;$("sMengeG").value=(s.menge_sym||{})["GC=F"]||0;$("sProv").value=s.provision;$("sSlip").value=s.slippage;$("sTag").value=s.tag_limit||0}
+  kPresetsZeichnen();kFaltInfo();{const s2=window.KHSIG+"|"+(KD.konto&&KD.konto.balance)+"|"+(KD.konto&&KD.konto.waehrung)+"|"+new Date().toDateString();if(s2!==window.KLSIG){window.KLSIG=s2;kKurveZeichnen();kKalZeichnen();try{kLeistungZeichnen()}catch(e){console.error(e)}}}try{kTrailStatus()}catch(e){}kTeamHolen();chartZeichnen();kPassen();agZeichnen();kMarginZeichnen();
+  $("sProvE").textContent="("+w+" je Einheit)";$("sTagE").textContent="("+w+")";kKostenZeigen();kTagZeigen();kBeZeigen()
+}
+["sKap","sWaeh","sMenge","sMengeG","sProv","sSlip","sTag"].forEach(i=>document.addEventListener("input",e=>{if(e.target.id===i)kDirty=true}));
+</script>
+<script src="/s/handeln.js"></script>
+<script src="/s/tp-stufen.js"></script>
+<script>
+let TV_=null;
+function kFaltInfo(){const n=KD.positionen.length,o=KD.konto.offen;$("kFaltInfo").textContent=(n?n+" offene Position"+(n>1?"en":"")+" · G/V "+(o>=0?"+":"")+kMoney(o)+" "+KD.konto.waehrung:"keine offene Position")+" · "+KD.statistik.trades+" Trades"}
+function kKostenZeigen(){
+  const el=$("kKosten");if(!el||!KD||!KD.markt||!KD.konto)return;
+  const m=KD.markt,w=KD.konto.waehrung,num=id=>parseFloat(String($(id).value).replace(",","."))||0;
+  const gold=m.sym==="GC=F",mg=num("sMengeG"),u=gold&&mg>0?mg:(num("sMenge")||m.std_einheiten||1);
+  const prov=num("sProv"),sl=num("sSlip"),spr=m.spread*u*m.mult,pv=prov*u,sg=sl*m.tick*u*m.mult,f=v=>kMoney(v)+" "+w;
+  el.innerHTML=`<b>Kosten pro Trade</b> <span class="klein">bei ${kMoney(u)} ${esc(m.einheit)} ${esc(m.name)}, Einstieg und Ausstieg</span>`+
+   `<div class="zeile"><span>Spread (${kPx(m.spread)} je Einheit)</span><b>${f(spr)}</b></div>`+
+   `<div class="zeile"><span>Provision (${kMoney(prov)} je Einheit und Seite)</span><b>${f(2*pv)}</b></div>`+
+   `<div class="zeile"><span>Slippage (${sl} Ticks je Seite, nur bei Markt- und Stop-Ausführung)</span><b>bis ${f(2*sg)}</b></div>`+
+   `<div class="zeile"><span><b>Zusammen</b></span><b>bis ca. ${f(spr+2*pv+2*sg)}</b></div>`+
+   `<div class="klein">VT-Markets-Werte nach öffentlichen Angaben. Die Slippage ist eine Schätzung, sie hängt vom Markt ab.</div>`;
+  const sp=Math.round(m.spread*100)/100,stp=prov===0&&sp===0.3,ecn=Math.abs(prov-0.03)<1e-9&&sp===0.1;
+  document.querySelectorAll("#kBr button").forEach(b=>b.classList.toggle("an",gold&&((b.dataset.b==="stp"&&stp)||(b.dataset.b==="ecn"&&ecn))))
+}
+document.addEventListener("input",e=>{if(/^s(Kap|Menge|MengeG|Prov|Slip)$/.test(e.target.id))kKostenZeigen()});
+async function kBroker(b){
+  const e=$("sMeld"),c=b==="ecn"?{provision:0.03,spread:0.10,name:"Raw ECN"}:{provision:0,spread:0.30,name:"Standard STP"};
+  const r=await j("/konto-settings",{symbol:"",provision:c.provision,provision_typ:"kontrakt",slippage:3,spread_sym:"GC=F",spread_wert:c.spread});
+  e.textContent=r.ok?"VT Markets "+c.name+" eingestellt (Gold): Provision "+kMoney(c.provision)+", Spread "+kMoney(c.spread)+", Slippage 3.":r.message;e.className="kmeld "+(r.ok?"gut":"fehl");kDirty=false;kLade()
+}
+function menueAuf(e){e.stopPropagation();const l=$("menueListe");l.style.display=l.style.display==="none"?"flex":"none"}
+function menueZu(){const l=$("menueListe");if(l)l.style.display="none"}
+document.addEventListener("click",menueZu);addEventListener("keydown",e=>{if(e.key==="Escape")menueZu()});
+</script>
+<script src="/s/auswertung.js"></script>
+<script>
+async function kTeamHolen(){
+  try{TV_=await j("/team")}catch(e){TV_=null}
+  const box=$("kTeam"),r=TV_&&TV_.result,m=KD&&KD.markt;
+  const dec=r&&(r.entscheidung||"").toLowerCase(),buy=/^(kaufen|eher kaufen)/.test(dec||""),sell=/^(verkaufen|eher verkaufen)/.test(dec||"");
+  if(!r||!m||r.symbol!==m.sym||(!buy&&!sell)||!r.stop){box.style.display="none";return}
+  box.style.display="block";
+  box.innerHTML=`<b>Team-Vorschlag (${esc(r.zeit||"")}):</b> ${esc(r.entscheidung)}, Stop ${kPx(r.stop)}${r.ziel?", Ziel "+kPx(r.ziel):""}<button class="knopf" onclick="kTeamUebernehmen()">In das Order-Feld übernehmen</button>`
+}
+function kTeamUebernehmen(){
+  const r=TV_&&TV_.result,m=KD&&KD.markt;if(!r||!m)return;
+  const buy=/^(kaufen|eher kaufen)/i.test(r.entscheidung||"");KS.seite=buy?"buy":"sell";kTyp("market");
+  const ref=buy?m.ask:m.bid,d=buy?1:-1;
+  const sT=Math.round(Math.abs(ref-r.stop)/m.tick);$("kSlT").value=Math.max(1,sT);$("kSlOn").checked=true;
+  if(r.ziel&&((buy&&r.ziel>ref)||(!buy&&r.ziel<ref))){$("kTpT").value=Math.max(1,Math.round(Math.abs(r.ziel-ref)/m.tick));$("kTpOn").checked=true}else $("kTpOn").checked=false;
+  $("kUnits").value=Math.round((KD.settings.ordergroesse_typ==="menge"?KD.settings.ordergroesse:m.std_einheiten)*100)/100;
+  kRechne();$("kMeld").textContent="Vorschlag übernommen. Prüfe die Werte und drücke den großen Knopf.";$("kMeld").className="kmeld gut"
+}
+
+</script>
+<script src="/s/chart-kern.js"></script>
+<script>
+</script>
+<script src="/s/toene.js"></script>
+<script src="/s/wolke-signal.js"></script>
+<script src="/s/zeitkerzen.js"></script>
+<script>
+</script>
+<script src="/s/chart-dal.js"></script>
+<script>
+</script>
+<script src="/s/leistung.js"></script>
+<script>
+</script>
+<script src="/s/chart-optionen.js"></script>
+<script>
+</script>
+<script src="/s/chart-zonen.js"></script>
+<script>
+</script>
+<script src="/s/messen.js"></script>
+<script>
+</script>
+<script src="/s/viereck.js"></script>
+<script src="/s/sessions.js"></script>
+<script src="/s/linien.js"></script>
+<script src="/s/zeichenleiste.js"></script>
+<script>
+</script>
+<script src="/s/chart-bedienung.js"></script>
+<script>
+</script>
+<script src="/s/zweicharts.js"></script>
+<script>
+</script>
+<script src="/s/design.js"></script>
+<script src="/s/einstellungen.js"></script>
+<script>
+</script>
+<script src="/s/agenten-panel.js"></script><script src="/s/profi.js"></script><script src="/s/pc-i18n-1.js"></script><script src="/s/pc-i18n-2.js"></script><script src="/s/pc-i18n-3.js"></script><script src="/s/pc-i18n-4.js"></script><script src="/s/pc-i18n.js"></script>
+<script>
+zeigeView((()=>{try{const v=sessionStorage.getItem("kSicht");sessionStorage.removeItem("kSicht");if(v==="scan"||v==="zeit")return v}catch(e){}return"konto"})());
+</script></body></html>

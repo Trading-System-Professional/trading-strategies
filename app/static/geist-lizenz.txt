@@ -1,0 +1,2 @@
+Schrift "Geist" (geist-latin.woff2): (c) Vercel / Basement Studio, SIL Open Font License 1.1.
+Quelle: Google Fonts (fonts.gstatic.com), heruntergeladen am 04.12.2026. Nur der lateinische Teil (deutsche Umlaute inklusive).

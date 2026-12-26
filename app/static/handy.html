@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1218"><meta name="apple-mobile-web-app-title" content="Chart"><link rel="manifest" href="/s/handy-manifest.json"><link rel="apple-touch-icon" href="/s/handy-icon.png"><title>Chart</title>
+<link rel="stylesheet" href="/s/handy.css"></head>
+<body>
+<div id="seiten">
+<section class="seite" id="p-kurse" hidden>
+  <div class="kt"><b id="kKonto">Kurse</b><button id="kFav" title="Nur Favoriten zeigen">☆</button></div>
+  <div id="kList"></div>
+</section>
+<section class="seite" id="p-chart">
+<header>
+  <button id="tfBtn" class="kopf">M5</button>
+  <select id="symSel" class="kopf"></select>
+  <div id="kontoSw" class="sw"><button data-k="regel">12er-Team</button><button data-k="haupt">Haupt</button><button data-k="gast">Gast</button></div>
+</header>
+<div id="handel">
+  <button id="sellBtn" class="sell"><small>SELL</small><b id="sellP">–</b></button>
+  <div id="lotBox"><button id="lotMin" aria-label="weniger"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 9l7 7 7-7" fill="none" stroke="#10131a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="lotWert">0.5</button><button id="lotPlus" aria-label="mehr"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 15l7-7 7 7" fill="none" stroke="#10131a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <button id="buyBtn" class="buy"><small>BUY</small><b id="buyP">–</b></button>
+</div>
+<div id="titel"><span id="tTitel">–</span><span id="tKonto"></span><button id="ampBtn" hidden aria-label="Trend-Ampel"></button><button id="zTg" aria-label="Zeichenleiste" title="Zeichenleiste ein-/ausblenden">‹</button><button id="autoBtn" aria-label="Automatik" title="Automatik: Chart zurück auf Standardansicht">A</button><button id="zkBtn" aria-label="Zeit-Kerzen" title="Zeit-Kerzen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3v4M7 17v4M17 5v3M17 16v3"/><rect x="4.5" y="7" width="5" height="10" fill="currentColor"/><rect x="14.5" y="8" width="5" height="8"/></svg></button><button id="fsBtn" aria-label="Vollbild">⛶</button><button id="pfMehr" aria-label="Mehr" title="Mehr">⋯</button><button id="posBtn">Trades 0</button><button id="posMin" hidden aria-label="Trades ein-/ausklappen">›</button></div>
+<main><button id="fsZu">✕ Vollbild beenden</button><canvas id="cv"></canvas><div id="hPct"></div><div id="hHin"></div><div id="meld"></div></main>
+
+</section>
+<section class="seite" id="p-handel" hidden>
+  <div class="kt"><b id="hEq">–</b></div>
+  <div id="hBody"></div>
+</section>
+<section class="seite" id="p-verlauf" hidden>
+  <div class="kt"><b>Verlauf</b></div>
+  <div id="vBody"></div>
+</section>
+<section class="seite" id="p-info" hidden>
+  <div class="kt"><b>Informationen</b></div>
+  <div id="iBody"></div>
+</section>
+<section class="seite" id="p-einst" hidden>
+  <div class="kt"><b>Einstellungen</b></div>
+  <div id="eBody"></div>
+</section>
+</div>
+<nav id="tabs">
+  <button data-s="kurse"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V5"/><path d="M4.5 8.5L8 5l3.5 3.5"/><path d="M16 4v15"/><path d="M12.5 15.5L16 19l3.5-3.5"/></svg><svg class="pfi" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g><path d="M7.5 3L11.8 8H9.3v12.5H5.7V8H3.2z"/></g><g><path d="M16.5 21L12.2 16h2.5V3.5h3.6V16h2.5z"/></g></svg></i>Kurse</button>
+  <button data-s="chart" class="an"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5v3M7 15v3M17 6v3M17 18v3"/><rect x="4.5" y="6.5" width="5" height="8.5" rx="1.2"/><rect x="14.5" y="9" width="5" height="9" rx="1.2"/></svg><svg class="pfi" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 3v18.2H21.5"/><g><path d="M7.3 9v2.5M7.3 17v2"/><rect x="5.6" y="11.5" width="3.4" height="5.5" rx=".6"/></g><g><path d="M12.3 4.5v2.5M12.3 14v2.8"/><rect x="10.6" y="7" width="3.4" height="7" rx=".6"/></g><g><path d="M17.8 3v2.3M17.8 12.5v3"/><rect x="16.1" y="5.3" width="3.4" height="7.2" rx=".6"/></g></svg></i>Chart</button>
+  <button data-s="handel"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5l5.5-6 4 3.5 7-8"/><path d="M15 7h5v5"/></svg><svg class="pfi" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g><rect x="3" y="15.5" width="4" height="5.5" rx=".7"/><rect x="10" y="13" width="4" height="8" rx=".7"/><rect x="17" y="10" width="4" height="11" rx=".7"/></g><g><path d="M4 11l5-4.5 3.5 2.5 7-5.5" fill="none"/><path d="M15.6 3.2l4.2.1-.3 4.2" fill="none"/><circle cx="4" cy="11" r="1.1"/><circle cx="9" cy="6.5" r="1.1"/><circle cx="12.5" cy="9" r="1.1"/></g></svg></i>Handel</button>
+  <button data-s="verlauf"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.4 2"/></svg><svg class="pfi" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g><path d="M4 8.2a9 9 0 1 1-.8 5.3"/><path d="M3 4v4.6h4.6"/><path d="M12 4.6v.9M19.4 12h-.9M12 19.4v-.9M6.7 17.3l.6-.6M17.3 17.3l-.6-.6M17.3 6.7l-.6.6"/></g><g><path d="M12 7v5.2l3.6 2.1"/><circle cx="12" cy="12" r="1.2"/></g></svg></i>Verlauf</button>
+  <button data-s="info"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M10.4 11H12M10.2 16.5h3.6"/><circle cx="12" cy="7.6" r=".6"/></svg><svg class="pfi" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M10.4 11H12M10.2 16.5h3.6"/><circle cx="12" cy="7.6" r=".6"/></svg></i>Info</button>
+  <button data-s="einst"><i>⚙</i>Einstellungen</button>
+</nav>
+<div id="sheet" class="sheet" hidden><div class="blatt" id="blatt"></div></div>
+<script src="/s/handy-i18n.js"></script>
+<script src="/s/handy.js"></script>
+</body></html>

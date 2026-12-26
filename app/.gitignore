@@ -1,0 +1,11 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+*.log
+*.json
+*.json.*
+server.herzschlag
+sicherung/
+_sicherungen/
+!static/*.json
