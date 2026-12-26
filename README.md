@@ -52,6 +52,29 @@ These screenshots are from the author's **own chart app**, not from TradingView.
 
 **Important for the EMA version:** after loading you see lines, zones and the info panel, but no signals and no trades. In the settings, switch on the signals you want (for example "Voll" or "Zonen-Bestätigung") and the trading options under "Premium".
 
+## Quick guide
+
+According to the author, the strategies were tested in the **Asia, London and New York** sessions, with Lucid mode set to **Phase 1 (Evaluation)**.
+
+**Charts the author uses**
+
+| Strategy | Charts |
+|---|---|
+| Golden ALMA | 1 min and 15 min; 3 min also recommended |
+| Golden EMA | 1 min for trades (15 min for the overview) |
+
+**Golden ALMA**
+1. Open a gold chart on 1, 3 or 15 minutes and add the strategy.
+2. Signals are already on.
+
+**Golden EMA**
+1. Open a gold chart on 1 minute and add the strategy.
+2. In the settings, turn on the signals you want (for example "Voll" and "Zonen-Bestätigung").
+3. To see backtest trades, turn on the trading options under "Premium".
+
+**Choosing the session**
+The "Premium" trades use the **Asia** session by default. To change this, set "Session für Zonen-Bestätigung und Voll" to London, New York or "Alle drei Sessions" (all three).
+
 ## What you can do with it
 
 **Overview at a glance**
