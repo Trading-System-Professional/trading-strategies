@@ -4,7 +4,7 @@
 
 **Who it is for:** beginners who find trading difficult.
 
-**What you need:** these scripts and a TradingView account.
+**What you need:** a **TradingView account** (browser or app) and these scripts. Nothing else to install.
 
 They are built for **gold** (XAUUSD or Micro Gold MGC) on small timeframes, but you can test them on **any market**. Stop, targets and filters are set for gold, so adjust them for other markets.
 
@@ -24,119 +24,73 @@ The author's own chart app for Windows: charts, a **play-money** demo account, s
 - [Setup steps and pictures](app/README.md) (in German).
 - License of the app: [noncommercial use only](app/LICENSE.md).
 
-## What you need
-
-- A **TradingView account** (browser or app). Nothing else to install.
-- A gold chart, ideally **1 minute**.
-- Optional, for webhooks to a bot or to Telegram: a TradingView plan that includes webhooks. Telegram also needs your own Telegram bot.
-- Optional: real-time data for MGC (may cost extra on TradingView).
-
-## How to get started
-
-1. Open one of the two `.pine` files above and copy its whole content ("Copy raw file" button).
-2. In TradingView, open the **Pine Editor**.
-3. Paste everything and save.
-4. Click **"Add to chart"**.
-5. Change the settings with the gear icon of the strategy.
-
 ## Which file should I use?
 
 | | Golden EMA V13.9 | Golden ALMA V1.1 |
 |---|---|---|
 | File | `golden-ema-v13.9-live.pine` | `golden-alma-v1.1-live.pine` |
 | Lines | EMA 9, 15, 21, 50, 100, 200 | ALMA 9, 15, 21, 50, 100, 200 |
-| Signals after loading | **off** (turn them on yourself) | **on** |
-| Backtest trades after loading | **none** (turn on under "Premium") | yes (default session: Asia) |
-| Tested by the author in | Asia, London, New York | Asia, London, New York |
+| Signals and backtest trades after loading | **off** (turn them on) | **on** |
 | Price zones | 30 min, 1 h, 4 h | 30 min, 4 h |
+| Recommended charts | 1 min for trades, 15 min for overview | 1 and 15 min, 3 min also recommended |
 
-**Important for the EMA version:** after loading you see lines, zones and the info panel, but no signals and no trades. In the settings, switch on the signals you want (for example "Voll" or "Zonen-Bestätigung") and the trading options under "Premium".
+ALMA reacts **faster** than EMA and its clouds turn sooner. Depending on the market this is better, but it can also give more false signals. The author tested both in the **Asia, London and New York** sessions.
 
-**ALMA is faster than EMA:** the ALMA version reacts more quickly to price moves and its clouds turn sooner. Depending on the market, this is sometimes better than EMA. Faster also means it can give more false signals.
+## How to start
 
-## Quick guide
+1. Open the `.pine` file and copy everything ("Copy raw file" button).
+2. In TradingView, open the **Pine Editor**, paste, save and click **"Add to chart"**.
+3. Open a gold chart (ideally **1 minute**).
+4. Change settings with the gear icon of the strategy.
+5. **EMA only:** turn on the signals you want (for example "Voll" or "Zonen-Bestätigung") and the trading options under "Premium".
 
-According to the author, the strategies were tested in the **Asia, London and New York** sessions.
+**Session:** "Premium" trades use **Asia** by default. Change it at "Session für Zonen-Bestätigung und Voll" (London, New York or "Alle drei Sessions" = all three).
 
-**Charts the author uses**
+## How the author trades
 
-| Strategy | Charts |
-|---|---|
-| Golden ALMA | 1 min and 15 min; 3 min also recommended |
-| Golden EMA | 1 min for trades (15 min for the overview) |
-
-**Golden ALMA**
-1. Open a gold chart on 1, 3 or 15 minutes and add the strategy.
-2. Signals are already on.
-
-**Golden EMA**
-1. Open a gold chart on 1 minute and add the strategy.
-2. In the settings, turn on the signals you want (for example "Voll" and "Zonen-Bestätigung").
-3. To see backtest trades, turn on the trading options under "Premium".
-
-**Choosing the session**
-The "Premium" trades use the **Asia** session by default. To change this, set "Session für Zonen-Bestätigung und Voll" to London, New York or "Alle drei Sessions" (all three).
-
-## How the author trades with it
-
-The author does **not** use the buy/sell signals (no "Voll", no "Zone-Reversal"). He mainly watches **price levels**:
+He does **not** use the buy/sell signals (no "Voll", no "Zone-Reversal"). He mainly watches:
 
 - **Daily VWAP**, very often.
 - **Support and resistance zones**, very often. In his personal experience they work well (not a measured hit rate).
-- **Previous day, week and month high and low** (drawn by both scripts).
+- **High and low of the previous day, week and month**.
 
-## Clean chart: switch things on and off
+## What you get
 
-You can switch these on and off **separately** in the strategy settings:
-
-- Previous day high/low ("Tageslevel anzeigen"), previous week ("Wochenlevel anzeigen") and previous month ("Monatslevel anzeigen").
+**On the chart** (each can be switched on and off separately)
+- Info panel: trend from 1 minute to 1 week, with "Long suchen" (look for longs) or "Short suchen" (look for shorts). Each row can be hidden.
+- Each of the six lines.
+- VWAP: green when price is above it, red when below.
 - Higher-timeframe zones ("HTF-Zonen auf diesem Chart anzeigen") and 4-hour zones ("4-Stunden Support/Resistance anzeigen").
-- Each moving average line (9, 15, 21, 50, 100, 200).
-- Each row of the info panel.
-- The buy/sell signals.
+- Previous day ("Tageslevel anzeigen"), week ("Wochenlevel anzeigen") and month ("Monatslevel anzeigen") high and low.
 
-## What you can do with it
-
-**Overview at a glance**
-- Info panel with the trend from 1 minute to 1 week and a summary ("Long suchen" = look for longs, "Short suchen" = look for shorts).
-- VWAP: green when price is above it, red when price is below it.
-- Support and resistance zones from higher timeframes.
-- High and low of the previous day, week and month.
-
-**Signals**
-- **Scalp:** the 9 line crosses the 21 line.
-- **Voll (full):** a scalp signal while the 21/100 triangle, VWAP and 100/200 all point the same way.
-- **Zonen-Bestätigung (zone confirmation):** price touched a large zone, then all conditions for the opposite direction are met.
-- **Zone-Reversal:** signal after price touches a large zone.
-- **A+++** and **Trend bestätigt** (trend confirmed): extra signals you can switch on.
+**Signals** (can be switched on and off)
+- **Scalp:** line 9 crosses line 21.
+- **Voll (full):** scalp signal while the 21/100 triangle, VWAP and 100/200 point the same way.
+- **Zonen-Bestätigung:** price touched a large zone, then all conditions for the opposite direction are met.
+- **Zone-Reversal:** price touched a large zone.
+- **A+++** and **Trend bestätigt** (trend confirmed): extra signals.
 
 **Backtest (Strategy Tester)**
-- Starting capital $25,000, commission and slippage included.
-- Stop loss: $3.00 price distance.
-- Exit in 4 parts (targets at $4, $8 and $12) or the full position until the opposite signal.
-- Daily profit target $300.
-- Protection on bad days: pause after consecutive losses, block in sideways markets.
-
-**Lucid mode (LucidFlex 25K)**
-- **Optional.** The author does not use it for his own trading. It is on by default in the ALMA version; to switch it off, set "Lucid-Modus" to "Aus".
-- Calculates in MGC, maximum 5 contracts (adjustable).
-- Shows balance, loss limit, daily result and progress.
-- Daily loss stop $300; in Phase 1 a daily profit cap of $400.
-- For MGC, set slippage to 1 or 2 ticks in the "Properties" tab.
+- $25,000 starting capital, commission and slippage included.
+- Stop $3.00. Exit in 4 parts (targets $4, $8, $12) or all at the opposite signal.
+- Daily profit target $300. Pause after several losses, no trades in sideways markets.
 
 **Alerts**
-- Notification on your phone, JSON for a bot, or Telegram format.
-- Create a TradingView alert on the strategy with **"Any alert() function call"**.
-- Put your Telegram bot token only in the webhook URL, never in the script.
+- To your phone, as JSON for a bot, or for Telegram. Create a TradingView alert with **"Any alert() function call"**.
+- For a bot or Telegram you need a TradingView plan with webhooks; Telegram also needs your own Telegram bot. Put its token only in the webhook URL, never in the script.
+
+**Lucid mode (optional, LucidFlex 25K)**
+- The author does not use it. It is **off** in EMA and **on** in ALMA; set "Lucid-Modus" to "Aus" to switch it off.
+- MGC, max. 5 contracts (adjustable). Shows balance, loss limit, daily result and progress.
+- Daily loss stop $300; Phase 1 also caps daily profit at $400.
+- Set slippage to 1 or 2 ticks ("Properties" tab). Check the current rules with Lucid.
 
 ## Good to know
 
-- Signals appear only on charts up to 15 minutes. According to the script, the backtest is only verified for 1 minute.
+- Signals appear only on charts up to 15 minutes. The script says the backtest is only verified for 1 minute.
 - Higher-timeframe zones can change while their candle is still open.
 - Session times are Berlin time.
-- Check the Lucid rules with Lucid yourself, they can change.
-
-## Updates
+- Real-time data for MGC may cost extra on TradingView.
 
 I am always working to optimize and improve these strategies.
 
