@@ -14,6 +14,10 @@ These screenshots are from the author's **own chart app**, not from TradingView.
 
 ![Micro Gold MGC, 1 minute](images/chart-3.png)
 
+![Micro Gold MGC, 15 minutes and 1 minute, upward move](images/chart-4.png)
+
+![Micro Gold MGC, 15 minutes and 1 minute, downward move](images/chart-5.png)
+
 ## What you need
 
 - A **TradingView account** (browser or app). Nothing else to install.
